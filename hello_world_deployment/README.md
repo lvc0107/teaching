@@ -258,109 +258,411 @@ Docker on EC2
 -
 ```
 
-NGINX: hide ports: to keep it leaves your services vulnerable to attacks
-also: Primary benefit to the reverse proxy is that it can let you have MANY hosts behind port 443 and manage the host redirection / certs etc.
+# Nginx Reverse Proxy Setup for Dockerized FastAPI + Svelte on EC2
 
-No Encryption (SSL/TLS): Direct connections pass traffic, including passwords, in plaintext. A reverse proxy handles Let's Encrypt SSL/TLS termination securely.
-Vulnerability Disclosure: Exposing specific app ports allows scanners to identify your exact software stack and version. This lets attackers target known CVEs directly How to Secure Your Nginx Server.
-Lack of Rate Limiting & Bot Protection: Without NGINX, a single angry bot or DDoS attack can easily overwhelm and crash your backend application Nginx + Docker: Stop Exposing Your App Ports to the World.
-Missing Compression: Proxies compress outgoing data, saving bandwidth and improving load times.
-```
+## Why Use Nginx?
 
+Nginx acts as a reverse proxy in front of your application containers.
+
+### Benefits
+
+* **Hide internal application ports** (3000, 8000) from the Internet.
+* **Centralize SSL/TLS termination** (Let's Encrypt certificates).
+* **Host multiple applications behind ports 80/443** using host- or path-based routing.
+* **Protect against direct access to backend services**.
+* **Add rate limiting and bot protection**.
+* **Enable response compression**.
+* **Reduce exposure of your technology stack and service versions**.
+* **Provide a single public entry point for all services**.
+
+### Architecture
+
+```text
 Internet
-   ↓ (Port 80 / 443)
+   |
+   | 80 / 443
+   v
 Nginx
-   ├── /           → Frontend (Svelte)
-   └── /api/       → Backend (FastAPI)
+   ├── /       -> Frontend (Svelte)
+   └── /api/   -> Backend (FastAPI)
+
+Docker Host
+   ├── Frontend Container (127.0.0.1:3000)
+   └── Backend Container  (127.0.0.1:8000)
 ```
 
+Only Nginx is publicly accessible.
 
-1. Connect via ssh to the EC2 instance and run:
+---
+
+# 1. Connect to the EC2 Instance
+
+```bash
+ssh -i "path/to/ec2-key.pem" ec2-user@<EC2_PUBLIC_IP>
 ```
-ssh -i "path/to/your/ec2-key-pair-for-deploy1.pem" ec2-user@your-ec2-public-ip
+
+---
+
+# 2. Install Nginx
+
+```bash
+sudo dnf update -y
+sudo dnf install -y nginx
+
+sudo systemctl enable nginx
+sudo systemctl start nginx
 ```
 
-2. Install Nginx and configure it as a reverse proxy to forward requests from port 80/443 to your backend and frontend services running on ports 8000 and 3000, respectively.
+Verify:
 
-   ```
-    sudo dnf update -y
-    sudo dnf install -y nginx
-    sudo systemctl start nginx
-    sudo systemctl enable nginx
-    # Allow Nginx in the firewall (Amazon Linux 2023)
-    sudo firewall-cmd --permanent --add-service=http
-    sudo firewall-cmd --permanent --add-service=https
-    sudo firewall-cmd --reload
-    # Updates ports in the Amazon Linux 2023 firewall
-    sudo dnf install -y iptables-services
-    sudo systemctl start iptables
-    sudo systemctl enable iptables
-    # Open HTTP y HTTPS ports
-    sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT
-    sudo iptables -A INPUT -p tcp --dport 443 -j ACCEPT
-    sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
-    # Save the rules
-    sudo iptables-save | sudo tee /etc/sysconfig/iptables
-    # Verify that Nginx is running
-    sudo systemctl status nginx
-    curl -I http://localhost
-    # 1. Check if Nginx is listening in all interfaces
-    sudo ss -ltnp | grep nginx
-    # 2. See the current iptables rules
-    sudo iptables -L -n -v
-    # 3. Test if you can access Nginx locally (should return HTTP 200 or 403, but not connection refused)
-    curl -I http://localhost
-    # Clean up iptables rules (if needed) and allow only HTTP, HTTPS and SSH
-    sudo iptables -F
-    sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT
-    sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
-    sudo iptables-save | sudo tee /etc/sysconfig/iptables
-   ```
-
-3. Configure Nginx to serve the frontend on `/` and proxy API requests starting with `/api/` to the backend.
+```bash
+sudo systemctl status nginx
 ```
-sudo vim /etc/nginx/conf.d/default.conf
-``` 
-Apply the following configuration:
+
+---
+
+# 3. Configure Firewall
+
+Open only:
+
+* SSH (22)
+* HTTP (80)
+* HTTPS (443)
+
+Amazon Linux:
+
+```bash
+sudo dnf install -y iptables-services
+
+sudo systemctl enable iptables
+sudo systemctl start iptables
+
+sudo iptables -F
+
+sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 443 -j ACCEPT
+
+sudo iptables-save | sudo tee /etc/sysconfig/iptables
+```
+
+Verify:
+
+```bash
+sudo iptables -L -n -v
+```
+
+---
+
+# 4. Run Containers on Localhost Only
+
+Expose services only to the local machine.
+
+```bash
+docker run -d \
+  --name backend-container \
+  --restart unless-stopped \
+  -p 127.0.0.1:8000:8000 \
+  backend-image
+```
+
+```bash
+docker run -d \
+  --name frontend-container \
+  --restart unless-stopped \
+  -p 127.0.0.1:3000:3000 \
+  frontend-image
+```
+
+Verify:
+
+```bash
+docker ps
+```
+
+Expected:
+
+```text
+frontend-container   127.0.0.1:3000->3000/tcp
+backend-container    127.0.0.1:8000->8000/tcp
+```
+
+This prevents direct access to application ports from the Internet.
+
+---
+
+# 5. Verify the Backend Directly
+
+Before involving Nginx, confirm the application works.
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+Expected:
+
+```json
+{"status":"ok"}
+```
+
+If this fails, the issue is in the application, not Nginx.
+
+---
+
+# 6. Configure Nginx Reverse Proxy
+
+Create:
+
+```bash
+sudo vim /etc/nginx/conf.d/myapp.conf
+```
 
 ```nginx
 server {
-    listen 80;
-    server_name _;   # Change later to your domain
+    listen 80 default_server;
+    listen [::]:80 default_server;
 
-    # Frontend (Svelte/Vite)
-    root /var/www/frontend/dist;     # We'll copy the build here
-    index index.html;
+    server_name _;
 
+    # Frontend
     location / {
-        try_files $uri $uri/ /index.html;
-    }
+        proxy_pass http://127.0.0.1:3000;
 
-    # Backend API
-    location /api/ {
-        proxy_pass http://127.0.0.1:8000/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Health check for backend
+    # Backend API
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000/;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Health Check
     location /health {
         proxy_pass http://127.0.0.1:8000/health;
     }
+
+    proxy_read_timeout 300;
+    proxy_send_timeout 300;
 }
-``` 
-
-Apply the changes and restart Nginx:
-```
-   sudo nginx -t
-   sudo systemctl restart nginx
 ```
 
-4. Update your Docker containers
-We should change the containers so they don't expose ports publicly anymore:
+---
+
+# 7. Ensure Nginx Loads conf.d
+
+File:
+
+```bash
+/etc/nginx/nginx.conf
 ```
-Backend: Remove -p 8000:8000
-Frontend: Remove -p 3000:3000
+
+Inside the `http {}` block:
+
+```nginx
+http {
+    include mime.types;
+    default_type application/octet-stream;
+
+    include /etc/nginx/conf.d/*.conf;
+}
 ```
+
+Without this line, Nginx ignores all files under:
+
+```bash
+/etc/nginx/conf.d/
+```
+
+---
+
+# 8. Validate Configuration
+
+Always validate before restarting:
+
+```bash
+sudo nginx -t
+```
+
+Expected:
+
+```text
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+Common error:
+
+```text
+host not found in upstream "127.0.0health"
+```
+
+Cause:
+
+```nginx
+proxy_pass http://127.0.0health;
+```
+
+Correct:
+
+```nginx
+proxy_pass http://127.0.0.1:8000/health;
+```
+
+---
+
+# 9. Restart Nginx
+
+```bash
+sudo systemctl restart nginx
+```
+
+Verify:
+
+```bash
+sudo systemctl status nginx
+```
+
+Expected:
+
+```text
+Active: active (running)
+```
+
+---
+
+# 10. Verify Listening Ports
+
+```bash
+sudo ss -tulpn | grep LISTEN
+```
+
+Expected:
+
+```text
+0.0.0.0:80      nginx
+127.0.0.1:3000 docker-proxy
+127.0.0.1:8000 docker-proxy
+```
+
+If port 80 is missing, Nginx is not serving requests.
+
+---
+
+# 11. Test End-to-End Routing
+
+Through Nginx:
+
+```bash
+curl http://localhost/health
+```
+
+Expected:
+
+```json
+{"status":"ok"}
+```
+
+Frontend:
+
+```bash
+curl http://localhost
+```
+
+Backend:
+
+```bash
+curl http://localhost/api/...
+```
+
+---
+
+# 12. GitHub Actions Health Check
+
+Example deployment verification:
+
+```bash
+for i in $(seq 1 15); do
+  sleep 4
+
+  STATUS=$(curl -s -o /dev/null \
+      -w "%{http_code}" \
+      http://localhost/health || true)
+
+  if [ "$STATUS" = "200" ]; then
+    echo "Backend is healthy"
+    exit 0
+  fi
+
+  echo "Attempt $i failed with HTTP $STATUS"
+done
+
+echo "Health check failed"
+exit 1
+```
+
+---
+
+# Troubleshooting Checklist
+
+### Backend
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+### Nginx Syntax
+
+```bash
+sudo nginx -t
+```
+
+### Loaded Configuration
+
+```bash
+sudo nginx -T
+```
+
+### Active Listeners
+
+```bash
+sudo ss -tulpn
+```
+
+### Nginx Logs
+
+```bash
+sudo journalctl -u nginx -n 100
+```
+
+```bash
+sudo tail -100 /var/log/nginx/error.log
+```
+
+### Docker Logs
+
+```bash
+docker logs backend-container
+```
+
+```bash
+docker logs frontend-container
+```
+
+---
+
+# Lessons Learned
+
+1. Verify the backend directly before troubleshooting Nginx.
+2. Always run `nginx -t` before restarting.
+3. Ensure `include /etc/nginx/conf.d/*.conf;` exists in `nginx.conf`.
+4. Verify Nginx is listening on port 80 using `ss -tulpn`.
+5. A typo in `proxy_pass` can prevent Nginx from starting.
+6. Bind application containers to `127.0.0.1` and expose only Nginx publicly.
+7. Test health checks both directly (`127.0.0.1:8000`) and through Nginx (`localhost`).

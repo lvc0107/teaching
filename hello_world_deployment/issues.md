@@ -29,3 +29,12 @@ User arn:aws:sts::099554283130:assumed-role/AWSReservedSSO_SystemAdministrator_I
 
 public DNS:
 https://ec2-18-206-85-56.compute-1.amazonaws.com/
+
+
+
+NGINX errors:
+
+2026/05/28 02:32:13 [alert] 114865#114865: *15315 1024 worker_connections are not enough while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /health HTTP/1.1", upstream: "http://127.0.0.0:80/health", host: "localhost"
+[ec2-user@ip-172-31-46-116 ~]$ 
+
+This error indicates that your Nginx server has run out of available connection slots to handle incoming requests and upstream connections simultaneously.Why This HappensEach client connection uses one slot.Each reverse proxy connection to your upstream uses a second slot.A worker_connections limit of 1024 allows Nginx to handle a maximum of 512 simultaneous proxy requests.Step 1: Increase Connection Limits
