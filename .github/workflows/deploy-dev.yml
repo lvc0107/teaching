@@ -189,8 +189,8 @@ jobs:
           body: |
             ## Deployment Summary
 
-            - **Backend Image**: `${{ needs.deploy.outputs.backend_image_uri }}`
-            - **Frontend Image**: `${{ needs.deploy.outputs.frontend_image_uri }}`
+            - **Backend Image**: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:backend-${{ github.sha }}`
+            - **Frontend Image**: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:frontend-${{ github.sha }}`
             - **Commit**: `${{ github.sha }}`
             - **Deployed to**: EC2 Production
 
