@@ -80,7 +80,10 @@ If you prefer to create them manually first:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["ecr:GetAuthorizationToken"],
+      "Action": [
+            "ecr:GetAuthorizationToken",
+            "ecr:CreateRepository"
+        ],
       "Resource": "*"
     },
     {
@@ -93,10 +96,13 @@ If you prefer to create them manually first:
         "ecr:InitiateLayerUpload",
         "ecr:UploadLayerPart",
         "ecr:CompleteLayerUpload",
-        "ecr:DescribeRepositories",
-        "ecr:CreateRepository"
+        "ecr:DescribeRepositories"
       ],
-      "Resource": "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/*"
+      "Resource": [
+        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/backend",
+        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/frontend",
+        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/nginx"
+        ]
     }
   ]
 }
