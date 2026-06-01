@@ -77,7 +77,7 @@ echo ""
 
 # ── Run uvicorn ──────────────────────────────────────────────────────────
 # Use 'exec' so uvicorn becomes PID 1 and receives Docker signals (SIGTERM)
-exec uvicorn main:app \
+exec uv run uvicorn main:app \
     --host "$HOST" \
     --port "$PORT" \
     --log-level "$LOG_LEVEL" \
