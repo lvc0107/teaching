@@ -31,15 +31,52 @@ docker compose up --build
 go  to "http://localhost:8080/
 ```
 
-Backend Only (Development)
+### Backend Only (Development)
+
 ```bash
 cd backend
-# UV (recommended)
+```
+
+**Option 1 — `run_server.sh` (recommended)**
+
+```bash
+# Development mode — auto-reload on file changes
+./run_server.sh
+
+# Production mode — no auto-reload
+./run_server.sh --prod
+
+# Custom host/port
+./run_server.sh --host 127.0.0.1 --port 9000
+
+# All options
+./run_server.sh --help
+```
+
+Environment variables can override defaults without passing flags:
+
+```bash
+UVICORN_PORT=9000 ./run_server.sh
+UVICORN_LOG_LEVEL=debug ./run_server.sh
+```
+
+**Option 2 — UV directly**
+
+```bash
 uv sync
 uv run uvicorn main:app --reload --port 8000
 ```
 
-Frontend Only (Development)
+**Open in browser once running:**
+
+| URL | Description |
+|-----|-------------|
+| http://localhost:8000/ | Hello World |
+| http://localhost:8000/ping | Ping counter |
+| http://localhost:8000/health | Health check → `{"status": "ok"}` |
+| http://localhost:8000/docs | Interactive API docs (Swagger UI) |
+
+### Frontend Only (Development)
 ```bash
 cd frontend
 npm install
