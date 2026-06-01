@@ -63,7 +63,7 @@
     try {
       dashboardLoading = true
       dashboardError = null
-      const response = await fetch(`${API_URL}/aws/dashboard`)
+      const response = await fetch(`${API_URL}/metrics`)
       if (!response.ok) throw new Error(`Failed to fetch dashboard: ${response.status}`)
       dashboardData = await response.json()
     } catch (err) {

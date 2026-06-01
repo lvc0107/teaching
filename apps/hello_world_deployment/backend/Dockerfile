@@ -3,17 +3,16 @@ FROM python:3.13-slim
 WORKDIR /app
 
 # Install uv
-RUN pip install --no-cache-dir uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# Copy dependency files
+COPY pyproject.toml uv.lock ./
+
+# Install dependencies and project in system Python (no venv)
+RUN uv pip install --system .
 
 # Install curl for health checks
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-
-# Copy dependency files first (layer caching)
-COPY pyproject.toml pyproject.toml
-COPY uv.lock uv.lock
-
-# Install dependencies from lockfile (no resolution, fully reproducible)
-RUN uv sync --frozen --no-dev
 
 # Copy application code
 COPY main.py main.py

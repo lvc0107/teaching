@@ -1,9 +1,11 @@
 # Hello Deploy — FastAPI + Svelte Microservice
 
 > Minimal microservice to practice CI/CD deployment pipelines on AWS (ECR + EC2 + GitHub Actions).
-> The deployment is fully automated via GitHub Actions — see [`.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
+> The deployment is fully automated via GitHub Actions — see [
+`../../.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
 
 Current stack for this project:
+
 - Backend: FastAPI
 - Frontend: Svelte
 - Containerization: Docker
@@ -14,11 +16,12 @@ Current stack for this project:
 
 ## 📡 Endpoints
 
-| Method | Route     | Description                                      |
-|--------|-----------|--------------------------------------------------|
-| GET    | `/`       | Hello World + environment info                   |
-| GET    | `/ping`   | Returns how many times this endpoint was invoked |
-| GET    | `/health` | Health check (used by GitHub Actions and LBs)    |
+| Method | Route      | Description                                      |
+|--------|------------|--------------------------------------------------|
+| GET    | `/`        | Hello World + environment info                   |
+| GET    | `/ping`    | Returns how many times this endpoint was invoked |
+| GET    | `/health`  | Health check (used by GitHub Actions and LBs)    |
+| GET    | `/metrics` | metrics about consume of AWS resources           |
 
 ---
 
@@ -70,14 +73,16 @@ uv run uvicorn main:app --reload --port 8000
 
 **Open in browser once running:**
 
-| URL | Description |
-|-----|-------------|
-| http://localhost:8000/ | Hello World |
-| http://localhost:8000/ping | Ping counter |
-| http://localhost:8000/health | Health check → `{"status": "ok"}` |
-| http://localhost:8000/docs | Interactive API docs (Swagger UI) |
+| URL                           | Description                       |
+|-------------------------------|-----------------------------------|
+| http://localhost:8000/        | Hello World                       |
+| http://localhost:8000/ping    | Ping counter                      |
+| http://localhost:8000/health  | Health check → `{"status": "ok"}` |
+| http://localhost:8000/metrics | Metrics                           |
+| http://localhost:8000/docs    | Interactive API docs (Swagger UI) |
 
 ### Frontend Only (Development)
+
 ```bash
 cd frontend
 npm install
@@ -90,14 +95,16 @@ npm run build      # Production build
 
 ### 1. ECR Repositories
 
-ECR repositories are **created automatically** by the GitHub Actions workflow (step 5 — *Ensure ECR repositories exist*).
-The workflow checks if each repo exists before creating it, so the step is **idempotent** — safe to run on every deployment.
+ECR repositories are **created automatically** by the GitHub Actions workflow (step 5 — *Ensure ECR repositories
+exist*).
+The workflow checks if each repo exists before creating it, so the step is **idempotent** — safe to run on every
+deployment.
 
-| Image    | ECR Repository path                      |
-|----------|------------------------------------------|
-| Backend  | `teaching/apps/hello_world/backend`      |
-| Frontend | `teaching/apps/hello_world/frontend`     |
-| Nginx    | `teaching/apps/hello_world/nginx`        |
+| Image    | ECR Repository path                  |
+|----------|--------------------------------------|
+| Backend  | `teaching/apps/hello_world/backend`  |
+| Frontend | `teaching/apps/hello_world/frontend` |
+| Nginx    | `teaching/apps/hello_world/nginx`    |
 
 If you prefer to create them manually first:
 
@@ -108,8 +115,8 @@ If you prefer to create them manually first:
 ### 2. Create IAM User for GitHub Actions
 
 1. Go to **IAM → Users → Create user**
-   - Name: `github-actions`
-   - Uncheck "Provide user access to the AWS Management Console"
+    - Name: `github-actions`
+    - Uncheck "Provide user access to the AWS Management Console"
 2. Attach a custom policy (or create inline policy):
 
 ```json
@@ -119,9 +126,9 @@ If you prefer to create them manually first:
     {
       "Effect": "Allow",
       "Action": [
-            "ecr:GetAuthorizationToken",
-            "ecr:CreateRepository"
-        ],
+        "ecr:GetAuthorizationToken",
+        "ecr:CreateRepository"
+      ],
       "Resource": "*"
     },
     {
@@ -140,13 +147,14 @@ If you prefer to create them manually first:
         "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/backend",
         "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/frontend",
         "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/nginx"
-        ]
+      ]
     }
   ]
 }
 ```
 
-> `ecr:DescribeRepositories` and `ecr:CreateRepository` are required by the automated repo creation step in the workflow.
+> `ecr:DescribeRepositories` and `ecr:CreateRepository` are required by the automated repo creation step in the
+> workflow.
 
 3. Go to **Security credentials → Create access key → Command Line Interface**
 4. Save the `Access Key ID` and `Secret Access Key` for GitHub Secrets (see step 6)
@@ -154,20 +162,21 @@ If you prefer to create them manually first:
 ### 3. Create EC2 Instance
 
 1. Go to **EC2 → Instances → Launch instances**
-   - Name: `deploy1-ec2`
-   - AMI: **Amazon Linux 2023** (free tier)
-   - Instance type: `t2.micro` (free tier)
-   - Key pair: `ec2-key-pair-for-deploy1` (create new, save `.pem` file)
-   - Network: default VPC
-   - Security group: create new (see step 5)
+    - Name: `deploy1-ec2`
+    - AMI: **Amazon Linux 2023** (free tier)
+    - Instance type: `t2.micro` (free tier)
+    - Key pair: `ec2-key-pair-for-deploy1` (create new, save `.pem` file)
+    - Network: default VPC
+    - Security group: create new (see step 5)
 
-> **Note:** Docker is installed automatically on first deployment by the GitHub Actions workflow (step 7 — *Ensure Docker is installed on EC2*). No manual EC2 setup is required.
+> **Note:** Docker is installed automatically on first deployment by the GitHub Actions workflow (step 7 — *Ensure
+Docker is installed on EC2*). No manual EC2 setup is required.
 
 ### 4. Create IAM Role for EC2
 
 1. Go to **IAM → Roles → Create role**
-   - Service: `EC2`
-   - Attach custom policy:
+    - Service: `EC2`
+    - Attach custom policy:
 
 ```json
 {
@@ -212,11 +221,11 @@ If you prefer to create them manually first:
 
 ### 5. Configure Security Group
 
-| Port | Protocol | Source       | Purpose      |
-|------|----------|--------------|--------------|
-| 22   | TCP      | Your IP      | SSH          |
-| 80   | TCP      | `0.0.0.0/0`  | HTTP (Nginx) |
-| 443  | TCP      | `0.0.0.0/0`  | HTTPS        |
+| Port | Protocol | Source      | Purpose      |
+|------|----------|-------------|--------------|
+| 22   | TCP      | Your IP     | SSH          |
+| 80   | TCP      | `0.0.0.0/0` | HTTP (Nginx) |
+| 443  | TCP      | `0.0.0.0/0` | HTTPS        |
 
 > **Note:** Ports 3000 and 8000 are **not** exposed publicly. Nginx proxies traffic internally via the Docker network.
 
@@ -240,37 +249,39 @@ Configure in **Repo → Settings → Environments → DEV → Secrets**:
 |--------------|------------------------------|
 | `AWS_REGION` | `us-east-2` (or your region) |
 
-> `ECR_REPO_BACKEND`, `ECR_REPO_FRONTEND`, `ECR_REPO_NGINX`, `CONTAINER_BACKEND`, `CONTAINER_FRONTEND`, and `CONTAINER_NGINX` are configured directly in the workflow file and do not need to be stored as secrets.
+> `ECR_REPO_BACKEND`, `ECR_REPO_FRONTEND`, `ECR_REPO_NGINX`, `CONTAINER_BACKEND`, `CONTAINER_FRONTEND`, and
+`CONTAINER_NGINX` are configured directly in the workflow file and do not need to be stored as secrets.
 
 ---
 
 ## 🔄 GitHub Actions Workflow
 
-The complete deployment pipeline is defined in [`.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
+The complete deployment pipeline is defined in [
+`.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
 
 ### Triggers
 
-| Event               | Branch | Paths filtered                                                                 |
-|---------------------|--------|--------------------------------------------------------------------------------|
-| `push`              | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml`  |
-| `pull_request`      | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml`  |
-| `workflow_dispatch` | —      | Manual trigger                                                                 |
+| Event               | Branch | Paths filtered                                                               |
+|---------------------|--------|------------------------------------------------------------------------------|
+| `push`              | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml` |
+| `pull_request`      | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml` |
+| `workflow_dispatch` | —      | Manual trigger                                                               |
 
 > Only changes inside this app trigger this workflow. Other apps in the monorepo are unaffected.
 
 ### Pipeline Steps
 
-| # | Step | Where it runs |
-|---|------|---------------|
-| 1 | Checkout | Runner |
-| 2 | Configure AWS credentials | Runner |
-| 3 | Test AWS credentials | Runner |
-| 4 | Login to Amazon ECR | Runner |
-| 5 | Ensure ECR repositories exist | Runner → AWS API |
-| 6 | Build & Push Docker images | Runner → ECR |
+| # | Step                              | Where it runs        |
+|---|-----------------------------------|----------------------|
+| 1 | Checkout                          | Runner               |
+| 2 | Configure AWS credentials         | Runner               |
+| 3 | Test AWS credentials              | Runner               |
+| 4 | Login to Amazon ECR               | Runner               |
+| 5 | Ensure ECR repositories exist     | Runner → AWS API     |
+| 6 | Build & Push Docker images        | Runner → ECR         |
 | 7 | Ensure Docker is installed on EC2 | Runner → EC2 via SSH |
-| 8 | Deploy on EC2 via SSH | Runner → EC2 via SSH |
-| 9 | Create GitHub Release | Runner → GitHub API |
+| 8 | Deploy on EC2 via SSH             | Runner → EC2 via SSH |
+| 9 | Create GitHub Release             | Runner → GitHub API  |
 
 ### How the Runner Uses the AWS CLI
 
@@ -404,11 +415,11 @@ Since all containers share the same Docker network, Nginx uses container names a
 
 Nginx runs as a **Docker container** (built from `./nginx/Dockerfile`) and is deployed automatically by the workflow.
 
-| Route    | Proxies to                        |
-|----------|-----------------------------------|
-| `/`      | `frontend-container:3000`         |
-| `/api/`  | `backend-container:8000`          |
-| `/health`| `backend-container:8000/health`   |
+| Route     | Proxies to                      |
+|-----------|---------------------------------|
+| `/`       | `frontend-container:3000`       |
+| `/api/`   | `backend-container:8000`        |
+| `/health` | `backend-container:8000/health` |
 
 ```nginx
 server {
@@ -444,13 +455,13 @@ server {
 
 ## 🔍 Troubleshooting
 
-| Check | Command |
-|-------|---------|
+| Check            | Command                                                                 |
+|------------------|-------------------------------------------------------------------------|
 | Backend directly | `docker exec nginx-container curl http://backend-container:8000/health` |
-| Nginx syntax | `sudo docker exec nginx-container nginx -t` |
-| Active listeners | `sudo ss -tulpn` |
-| Container logs | `sudo docker logs <container-name>` |
-| Network inspect | `sudo docker network inspect hello-deploy-network` |
+| Nginx syntax     | `sudo docker exec nginx-container nginx -t`                             |
+| Active listeners | `sudo ss -tulpn`                                                        |
+| Container logs   | `sudo docker logs <container-name>`                                     |
+| Network inspect  | `sudo docker network inspect hello-deploy-network`                      |
 
 ---
 
@@ -458,7 +469,7 @@ server {
 
 | Branch / Tag | Environment | Status                  |
 |--------------|-------------|-------------------------|
-| `main`       | DEV         | ✅ Implemented          |
+| `main`       | DEV         | ✅ Implemented           |
 | `release/*`  | QA          | 🔜 Coming soon          |
 | `uat-*`      | UAT         | 🔜 Coming soon          |
 | `v*.*.*`     | PROD        | 🔜 With manual approval |
@@ -467,14 +478,20 @@ server {
 
 ## ✅ Lessons Learned
 
-1. **Use Docker networking for internal communication** — Container names act as hostnames. No need to publish ports for backend/frontend.
+1. **Use Docker networking for internal communication** — Container names act as hostnames. No need to publish ports for
+   backend/frontend.
 2. **Nginx as a container** — Simplifies deployment; the entire stack is containerized and versioned.
-3. **Idempotent infrastructure steps** — Both ECR repo creation and Docker installation check before acting. Safe to run on every deployment.
-4. **AWS CLI on the runner is pre-installed** — GitHub-hosted runners include the AWS CLI. Only credentials need to be injected via `configure-aws-credentials`.
-5. **ECR auth and Docker auth are separate** — The AWS CLI and Docker require independent authentication steps even though both talk to ECR.
-6. **Always verify the backend directly** (`docker exec nginx-container curl http://backend-container:8000/health`) before troubleshooting Nginx.
+3. **Idempotent infrastructure steps** — Both ECR repo creation and Docker installation check before acting. Safe to run
+   on every deployment.
+4. **AWS CLI on the runner is pre-installed** — GitHub-hosted runners include the AWS CLI. Only credentials need to be
+   injected via `configure-aws-credentials`.
+5. **ECR auth and Docker auth are separate** — The AWS CLI and Docker require independent authentication steps even
+   though both talk to ECR.
+6. **Always verify the backend directly** (`docker exec nginx-container curl http://backend-container:8000/health`)
+   before troubleshooting Nginx.
 7. **Run `nginx -t` inside the container** before restarting: `docker exec nginx-container nginx -t`.
-8. **Health checks in the workflow** — The pipeline waits up to 2.5 minutes for `/health` to return 200 before marking the deployment as failed.
+8. **Health checks in the workflow** — The pipeline waits up to 2.5 minutes for `/health` to return 200 before marking
+   the deployment as failed.
 
 ---
 
@@ -484,59 +501,59 @@ Below is the learning roadmap organized from foundational to advanced complexity
 
 ### 🟢 Beginner — Core Concepts & Single Services
 
-| # | Topic | Description |
-|---|-------|-------------|
-| 1 | **Security Best Practices** | IAM policies, VPC, security groups, least-privilege access |
-| 2 | **Cost Optimization** | Spot instances, right-sizing, reserved instances, Savings Plans |
-| 3 | **Advanced Nginx Features** | SSL/TLS termination, caching layers, load balancing, rate limiting |
-| 4 | **SSL/TLS Certificate Management with ACM** | Request, validate, and attach certificates to ALB/CloudFront |
-| 5 | **Route 53 DNS Configuration** | Custom domains, hosted zones, health checks, failover routing |
-| 6 | **S3 Bucket Deployment** | Object storage, static website hosting, bucket policies, CORS |
-| 7 | **CloudFront CDN Deployment** | Distribute S3 and API Gateway content globally with edge caching |
-| 8 | **Postgres in a Container on EC2** | Run PostgreSQL via Docker and connect from the backend container |
-| 9 | **DynamoDB Deployment** | Managed NoSQL tables, partition keys, GSIs, connection from backend |
-| 10 | **Postgres RDS Deployment (EC2)** | Managed relational DB, security groups, connection pooling from EC2 |
+| #  | Topic                                       | Description                                                         |
+|----|---------------------------------------------|---------------------------------------------------------------------|
+| 1  | **Security Best Practices**                 | IAM policies, VPC, security groups, least-privilege access          |
+| 2  | **Cost Optimization**                       | Spot instances, right-sizing, reserved instances, Savings Plans     |
+| 3  | **Advanced Nginx Features**                 | SSL/TLS termination, caching layers, load balancing, rate limiting  |
+| 4  | **SSL/TLS Certificate Management with ACM** | Request, validate, and attach certificates to ALB/CloudFront        |
+| 5  | **Route 53 DNS Configuration**              | Custom domains, hosted zones, health checks, failover routing       |
+| 6  | **S3 Bucket Deployment**                    | Object storage, static website hosting, bucket policies, CORS       |
+| 7  | **CloudFront CDN Deployment**               | Distribute S3 and API Gateway content globally with edge caching    |
+| 8  | **Postgres in a Container on EC2**          | Run PostgreSQL via Docker and connect from the backend container    |
+| 9  | **DynamoDB Deployment**                     | Managed NoSQL tables, partition keys, GSIs, connection from backend |
+| 10 | **Postgres RDS Deployment (EC2)**           | Managed relational DB, security groups, connection pooling from EC2 |
 
 ### 🟡 Intermediate — Managed Services & IaC
 
-| # | Topic | Description |
-|---|-------|-------------|
-| 11 | **Postgres RDS Deployment (Lambda)** | RDS Proxy, IAM auth, VPC networking for serverless connections |
-| 12 | **Serverless Aurora Deployment (Lambda)** | Aurora Serverless v2, Data API, auto-scaling, pay-per-use |
-| 13 | **Terraform for IaC** | Infrastructure as Code with HCL — state management, modules, workspaces |
-| 14 | **CloudFormation for IaC** | Declarative infrastructure with YAML/JSON, stacks, drift detection |
-| 15 | **AWS CDK for IaC** | Programmatic infrastructure with Python/TypeScript — constructs, stacks |
-| 16 | **Lambda with Container Images** | Package functions as Docker images, ECR integration, cold-start optimization |
-| 17 | **API Gateway for REST APIs** | Request/response transformation, throttling, API keys, usage plans |
-| 18 | **Cognito for AuthN/AuthZ** | User pools, identity pools, OAuth2/OIDC, JWT validation |
-| 19 | **Event-Driven Architecture (SNS + SQS)** | Pub/sub messaging, fan-out patterns, dead-letter queues |
-| 20 | **EventBridge Deployment** | Event bus, rules, targets, custom events, scheduled triggers for Lambda |
+| #  | Topic                                     | Description                                                                  |
+|----|-------------------------------------------|------------------------------------------------------------------------------|
+| 11 | **Postgres RDS Deployment (Lambda)**      | RDS Proxy, IAM auth, VPC networking for serverless connections               |
+| 12 | **Serverless Aurora Deployment (Lambda)** | Aurora Serverless v2, Data API, auto-scaling, pay-per-use                    |
+| 13 | **Terraform for IaC**                     | Infrastructure as Code with HCL — state management, modules, workspaces      |
+| 14 | **CloudFormation for IaC**                | Declarative infrastructure with YAML/JSON, stacks, drift detection           |
+| 15 | **AWS CDK for IaC**                       | Programmatic infrastructure with Python/TypeScript — constructs, stacks      |
+| 16 | **Lambda with Container Images**          | Package functions as Docker images, ECR integration, cold-start optimization |
+| 17 | **API Gateway for REST APIs**             | Request/response transformation, throttling, API keys, usage plans           |
+| 18 | **Cognito for AuthN/AuthZ**               | User pools, identity pools, OAuth2/OIDC, JWT validation                      |
+| 19 | **Event-Driven Architecture (SNS + SQS)** | Pub/sub messaging, fan-out patterns, dead-letter queues                      |
+| 20 | **EventBridge Deployment**                | Event bus, rules, targets, custom events, scheduled triggers for Lambda      |
 
 ### 🟠 Advanced — Orchestration, GitOps & Scaling
 
-| # | Topic | Description |
-|---|-------|-------------|
-| 21 | **ECS with Fargate** | Serverless container orchestration — task definitions, services, auto-scaling |
-| 22 | **EKS with Kubernetes** | Self-managed K8s — pods, deployments, services, ingress, Helm charts |
-| 23 | **Serverless Containers (Lambda + Fargate)** | Choosing between serverless compute options based on workload |
-| 24 | **Blue/Green and Canary Deployments** | Zero-downtime releases, traffic shifting, rollback strategies |
-| 25 | **GitOps with ArgoCD and Flux** | Declarative CD for K8s — automated sync, drift detection, Helm support |
-| 26 | **Caching Strategies with Redis / ElastiCache** | Session stores, query result caching, cache-aside vs. write-through |
-| 27 | **Sharding and Partitioning Strategies** | Horizontal scaling databases — consistent hashing, range vs. hash sharding |
-| 28 | **GraphQL API with AppSync** | Managed GraphQL, real-time subscriptions, DynamoDB/Lambda data sources |
-| 29 | **Serverless WebSocket API** | API Gateway WebSocket routes + Lambda for real-time bidirectional comms |
-| 30 | **Step Functions** | Visual workflow orchestration — state machines, error handling, parallel execution |
+| #  | Topic                                           | Description                                                                        |
+|----|-------------------------------------------------|------------------------------------------------------------------------------------|
+| 21 | **ECS with Fargate**                            | Serverless container orchestration — task definitions, services, auto-scaling      |
+| 22 | **EKS with Kubernetes**                         | Self-managed K8s — pods, deployments, services, ingress, Helm charts               |
+| 23 | **Serverless Containers (Lambda + Fargate)**    | Choosing between serverless compute options based on workload                      |
+| 24 | **Blue/Green and Canary Deployments**           | Zero-downtime releases, traffic shifting, rollback strategies                      |
+| 25 | **GitOps with ArgoCD and Flux**                 | Declarative CD for K8s — automated sync, drift detection, Helm support             |
+| 26 | **Caching Strategies with Redis / ElastiCache** | Session stores, query result caching, cache-aside vs. write-through                |
+| 27 | **Sharding and Partitioning Strategies**        | Horizontal scaling databases — consistent hashing, range vs. hash sharding         |
+| 28 | **GraphQL API with AppSync**                    | Managed GraphQL, real-time subscriptions, DynamoDB/Lambda data sources             |
+| 29 | **Serverless WebSocket API**                    | API Gateway WebSocket routes + Lambda for real-time bidirectional comms            |
+| 30 | **Step Functions**                              | Visual workflow orchestration — state machines, error handling, parallel execution |
 
 ### 🔴 Expert — Performance, Resilience & AI Integration
 
-| # | Topic | Description |
-|---|-------|-------------|
-| 31 | **CI/CD with Jenkins, CircleCI, GitLab CI** | Multi-platform pipeline comparisons, self-hosted vs. SaaS runners |
-| 32 | **Monitoring with CloudWatch & DataDog** | Metrics, alarms, dashboards, distributed tracing, log aggregation |
-| 33 | **ELK Stack for Logging** | Elasticsearch, Logstash, Kibana — centralized log analysis |
-| 34 | **Stress Testing & Performance** | Load test with 100k+ records — k6, Artillery, JMeter for backend/DB |
-| 35 | **Deadlocks, Livelocks & Race Conditions** | Reproduce concurrency issues in DB/backend — mitigation strategies |
-| 36 | **IA Components (MCP Servers, LLM Tools)** | Model Context Protocol, consume LLM APIs, RAG pipelines, prompt engineering |
+| #  | Topic                                       | Description                                                                 |
+|----|---------------------------------------------|-----------------------------------------------------------------------------|
+| 31 | **CI/CD with Jenkins, CircleCI, GitLab CI** | Multi-platform pipeline comparisons, self-hosted vs. SaaS runners           |
+| 32 | **Monitoring with CloudWatch & DataDog**    | Metrics, alarms, dashboards, distributed tracing, log aggregation           |
+| 33 | **ELK Stack for Logging**                   | Elasticsearch, Logstash, Kibana — centralized log analysis                  |
+| 34 | **Stress Testing & Performance**            | Load test with 100k+ records — k6, Artillery, JMeter for backend/DB         |
+| 35 | **Deadlocks, Livelocks & Race Conditions**  | Reproduce concurrency issues in DB/backend — mitigation strategies          |
+| 36 | **IA Components (MCP Servers, LLM Tools)**  | Model Context Protocol, consume LLM APIs, RAG pipelines, prompt engineering |
 
 ---
 
