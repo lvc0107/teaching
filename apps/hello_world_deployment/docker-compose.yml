@@ -1,30 +1,49 @@
-version: '3.8'
+version: "3.8"
 
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     container_name: backend-container
     restart: unless-stopped
     networks:
       - hello-network
-    # No exponemos puerto públicamente (Nginx lo hará)
+    # No public port — Nginx proxies to this internally
+    environment:
+      - UVICORN_HOST=0.0.0.0
+      - UVICORN_PORT=8000
+      - UVICORN_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     container_name: frontend-container
     restart: unless-stopped
     networks:
       - hello-network
+    # No public port — Nginx proxies to this internally
 
   nginx:
-    build: ./nginx
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
     container_name: nginx-proxy
     restart: unless-stopped
     ports:
-      - "8080:80"          # Access locally  in http://localhost:8080
+      - "8080:80"          # Access at http://localhost:8080
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
     networks:
       - hello-network
 
