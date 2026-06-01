@@ -50,6 +50,7 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+          # TODO fix dont use account-id in any logging or output to avoid leaking it in public repos
           mask-aws-account-id: "true"
 
       # ── 3. Login to Amazon ECR ─────────────────────────────────────────────

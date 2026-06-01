@@ -1,41 +1,39 @@
+"""Hello Deploy - FastAPI Application Entry Point
+
+Run with:
+    uvicorn main:app --reload
+
+Or from parent directory:
+    uvicorn app.main:app --reload
+"""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from datetime import datetime, UTC
 
-app = FastAPI(title="Hello Deploy", version="1.0.0")
+from app.apis.hello import router as hello_router
+from app.apis.ping import router as ping_router
+from app.apis.health import router as health_router
+#from app.apis.metrics import router as metrics_router
 
-# Add CORS middleware
+# ── Create FastAPI application ───────────────────────────────────────────
+app: FastAPI = FastAPI(
+    title="Hello Deploy",
+    version="1.0.0",
+    description="Minimal FastAPI microservice for deployment practice",
+)
+
+# ── CORS Middleware ──────────────────────────────────────────────────────
+# TODO move to NGINX
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins (for development)
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# In-memory counter (resets on restart — enough for this demo)
-state = {"count": 0, "started_at": datetime.now(UTC).isoformat()}
-
-
-@app.get("/")
-def hello():
-    return {
-        "message": "Hello World 🚀",
-        "env": "DEV",
-        "started_at": state["started_at"],
-    }
-
-
-@app.get("/ping")
-def ping():
-    state["count"] += 1
-    return {
-        "invocations": state["count"],
-        "message": f"This endpoint has been called {state['count']} time(s).",
-    }
-
-
-@app.get("/health")
-def health():
-    """Used by GitHub Actions and load balancers to verify the service is up."""
-    return {"status": "ok!!!"}
+# ── Register API Routers ─────────────────────────────────────────────────
+app.include_router(hello_router)
+app.include_router(ping_router)
+app.include_router(health_router)
+#app.include_router(metrics_router)
