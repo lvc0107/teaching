@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.apis.hello import router as hello_router
 from app.apis.ping import router as ping_router
 from app.apis.health import router as health_router
-#from app.apis.metrics import router as metrics_router
+from app.apis.metrics import router as metrics_router
 
 # ── Create FastAPI application ───────────────────────────────────────────
 app: FastAPI = FastAPI(
@@ -36,4 +36,4 @@ app.add_middleware(
 app.include_router(hello_router)
 app.include_router(ping_router)
 app.include_router(health_router)
-#app.include_router(metrics_router)
+app.include_router(metrics_router)
