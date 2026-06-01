@@ -5,7 +5,10 @@ WORKDIR /app
 # Install uv
 RUN pip install --no-cache-dir uv
 
-# Copy dependency files first (layer caching — only reinstalls if these change)
+# Install curl for health checks
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
+# Copy dependency files first (layer caching)
 COPY pyproject.toml pyproject.toml
 COPY uv.lock uv.lock
 
@@ -22,7 +25,6 @@ RUN chmod +x run_server.sh
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost:8000/health || exit 1
+  CMD curl -f http://localhost:8000/health || exit 1
 
-# Use run_server.sh instead of direct uvicorn command
 CMD ["./run_server.sh", "--prod"]
