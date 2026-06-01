@@ -54,7 +54,7 @@ const API_URL = '/api';   // Relative path
     try {
       loading = true
       error = null
-      const response = await fetch(`${API_BASE}/health`)
+      const response = await fetch(`${API_URL}/health`)
       if (!response.ok) throw new Error('Failed to fetch health')
       healthData = await response.json()
     } catch (err) {

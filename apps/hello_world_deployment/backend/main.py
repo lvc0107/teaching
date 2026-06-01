@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from datetime import datetime
+from datetime import datetime, UTC
 
 app = FastAPI(title="Hello Deploy", version="1.0.0")
 
@@ -14,7 +14,7 @@ app.add_middleware(
 )
 
 # In-memory counter (resets on restart — enough for this demo)
-state = {"count": 0, "started_at": datetime.utcnow().isoformat()}
+state = {"count": 0, "started_at": datetime.now(UTC).isoformat()}
 
 
 @app.get("/")

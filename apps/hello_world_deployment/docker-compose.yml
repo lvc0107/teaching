@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: backend-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+    # No exponemos puerto públicamente (Nginx lo hará)
+
+  frontend:
+    build: ./frontend
+    container_name: frontend-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+
+  nginx:
+    build: ./nginx
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:80"          # Access locally  in http://localhost:8080
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - hello-network
+
+networks:
+  hello-network:
+    driver: bridge

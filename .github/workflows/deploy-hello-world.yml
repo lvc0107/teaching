@@ -1,19 +1,19 @@
-name: Deploy to DEV
+name: Deploy hello_world to DEV
 
 on:
   push:
     branches:
       - main
     paths:
-      - 'hello_world_deployment/**'
-      - '.github/workflows/**'
+      - 'apps/hello_world_deployment/**'
+      - '.github/workflows/deploy-hello-world.yml'
 
   pull_request:
     branches:
       - main
     paths:
-      - 'hello_world_deployment/**'
-      - '.github/workflows/**'
+      - 'apps/hello_world_deployment/**'
+      - '.github/workflows/deploy-hello-world.yml'
 
   workflow_dispatch:
 
@@ -23,7 +23,10 @@ permissions:
 env:
   AWS_REGION: us-east-2
   ECR_REGISTRY: 099554283130.dkr.ecr.us-east-2.amazonaws.com
-  ECR_REPOSITORY: teaching/ecr_deploy1
+
+  ECR_REPO_BACKEND: teaching/apps/hello_world/backend
+  ECR_REPO_FRONTEND: teaching/apps/hello_world/frontend
+  ECR_REPO_NGINX: teaching/apps/hello_world/nginx
 
   CONTAINER_BACKEND: backend-container
   CONTAINER_FRONTEND: frontend-container
@@ -40,7 +43,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # ── 2. Configure AWS credentials ──────────────────────────────────────
+      # ── 2. Configure AWS credentials ───────────────────────────────────────
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -49,64 +52,102 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: "true"
 
-      - name: Test AWS Credentials
+      # ── 3. Login to Amazon ECR ─────────────────────────────────────────────
+      - name: Test AWS credentials
         run: |
           echo "Testing AWS credentials..."
           aws sts get-caller-identity --output json
           echo "✅ AWS credentials are valid."
 
-      # ── 3. Login to Amazon ECR ────────────────────────────────────────────
+      # ── 4. Login to Amazon ECR ─────────────────────────────────────────────
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      # ── 4. Build & Push Docker Images ─────────────────────────────────────
+      # ── 5. Ensure ECR repositories exist ──────────────────────────────────
+      - name: Ensure ECR repositories exist
+        run: |
+          repos=(
+            "${{ env.ECR_REPO_BACKEND }}"
+            "${{ env.ECR_REPO_FRONTEND }}"
+            "${{ env.ECR_REPO_NGINX }}"
+          )
+
+          for repo in "${repos[@]}"; do
+            if aws ecr describe-repositories --repository-names "$repo" 2>/dev/null; then
+              echo "✅ Already exists: $repo"
+            else
+              aws ecr create-repository \
+                --repository-name "$repo" \
+                --image-scanning-configuration scanOnPush=true \
+                --image-tag-mutability MUTABLE
+              echo "🆕 Created: $repo"
+            fi
+          done
+
+      # ── 6. Build & Push Docker Images ──────────────────────────────────────
       - name: Build and Push Docker Images
         id: build-and-push
         run: |
-          cd hello_world_deployment
+          cd apps/hello_world_deployment
 
           # === BUILD BACKEND ===
           echo "🔨 Building Backend Docker Image..."
-          BACKEND_IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:backend-$IMAGE_TAG"
+          BACKEND_IMAGE_URI="$ECR_REGISTRY/$ECR_REPO_BACKEND:$IMAGE_TAG"
           docker build -t "$BACKEND_IMAGE_URI" -f ./backend/Dockerfile ./backend
           docker push "$BACKEND_IMAGE_URI"
           echo "✅ Backend image pushed: $BACKEND_IMAGE_URI"
-          
+
           # === BUILD NGINX ===
           echo "🔨 Building Nginx Docker Image..."
-          NGINX_IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:nginx-$IMAGE_TAG"
-
+          NGINX_IMAGE_URI="$ECR_REGISTRY/$ECR_REPO_NGINX:$IMAGE_TAG"
           docker build \
             -t "$NGINX_IMAGE_URI" \
             -f ./nginx/Dockerfile \
             ./nginx
-
           docker push "$NGINX_IMAGE_URI"
           echo "✅ Nginx image pushed: $NGINX_IMAGE_URI"
-          echo "nginx_image_uri=$NGINX_IMAGE_URI" >> "$GITHUB_OUTPUT"
-          
-          # === BUILD FRONTEND (with API URL injection) ===
+
+          # === BUILD FRONTEND ===
           echo "🔨 Building Frontend Docker Image..."
-          FRONTEND_IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:frontend-$IMAGE_TAG"
+          FRONTEND_IMAGE_URI="$ECR_REGISTRY/$ECR_REPO_FRONTEND:$IMAGE_TAG"
           docker build -t "$FRONTEND_IMAGE_URI" -f ./frontend/Dockerfile ./frontend
           docker push "$FRONTEND_IMAGE_URI"
           echo "✅ Frontend image pushed: $FRONTEND_IMAGE_URI"
 
-          echo "backend_image_uri=$BACKEND_IMAGE_URI" >> "$GITHUB_OUTPUT"
+          echo "backend_image_uri=$BACKEND_IMAGE_URI"   >> "$GITHUB_OUTPUT"
           echo "frontend_image_uri=$FRONTEND_IMAGE_URI" >> "$GITHUB_OUTPUT"
-          echo "nginx_image_uri=$NGINX_IMAGE_URI" >> "$GITHUB_OUTPUT"
+          echo "nginx_image_uri=$NGINX_IMAGE_URI"       >> "$GITHUB_OUTPUT"
         env:
           IMAGE_TAG: ${{ github.sha }}
           EC2_PUBLIC_IP: ${{ secrets.EC2_PUBLIC_IP }}
 
-      # ── 5. Deploy to EC2 ──────────────────────────────────────────────────
+      # ── 7. Ensure Docker is installed on EC2 ────────────────────────────────
+      - name: Ensure Docker is installed on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            if command -v docker &>/dev/null; then
+              echo "✅ Docker already installed: $(docker --version)"
+            else
+              echo "🔨 Installing Docker (Amazon Linux 2023)..."
+              sudo dnf update -y
+              sudo dnf install -y docker
+              sudo systemctl enable docker
+              sudo systemctl start docker
+              sudo usermod -aG docker $USER
+              echo "✅ Docker installed: $(docker --version)"
+            fi
+
+      # ── 8. Deploy to EC2 ───────────────────────────────────────────────────
       - name: Deploy on EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-
           envs: BACKEND_IMAGE_URI, FRONTEND_IMAGE_URI, NGINX_IMAGE_URI, CONTAINER_BACKEND, CONTAINER_FRONTEND, CONTAINER_NGINX, AWS_REGION, ECR_REGISTRY
 
           script: |
@@ -125,22 +166,21 @@ jobs:
             sudo docker network create hello-deploy-network 2>/dev/null || true
 
             echo "Stopping old containers..."
-            sudo docker stop "$CONTAINER_BACKEND" 2>/dev/null || true
-            sudo docker rm "$CONTAINER_BACKEND" 2>/dev/null || true
+            sudo docker stop "$CONTAINER_BACKEND"  2>/dev/null || true
+            sudo docker rm   "$CONTAINER_BACKEND"  2>/dev/null || true
             sudo docker stop "$CONTAINER_FRONTEND" 2>/dev/null || true
-            sudo docker rm "$CONTAINER_FRONTEND" 2>/dev/null || true
-            sudo docker stop "$CONTAINER_BACKEND" 2>/dev/null || true
-            sudo docker stop "$CONTAINER_NGINX" 2>/dev/null || true
-            sudo docker rm "$CONTAINER_NGINX" 2>/dev/null || true
+            sudo docker rm   "$CONTAINER_FRONTEND" 2>/dev/null || true
+            sudo docker stop "$CONTAINER_NGINX"    2>/dev/null || true
+            sudo docker rm   "$CONTAINER_NGINX"    2>/dev/null || true
 
-            echo "Starting Backend container (internal)..."
+            echo "Starting Backend container..."
             sudo docker run -d \
               --name "$CONTAINER_BACKEND" \
               --restart unless-stopped \
               --network hello-deploy-network \
               "$BACKEND_IMAGE_URI"
 
-            echo "Starting Frontend container (internal)..."
+            echo "Starting Frontend container..."
             sudo docker run -d \
               --name "$CONTAINER_FRONTEND" \
               --restart unless-stopped \
@@ -148,7 +188,6 @@ jobs:
               "$FRONTEND_IMAGE_URI"
 
             echo "Starting Nginx container..."
-
             sudo docker run -d \
               --name "$CONTAINER_NGINX" \
               --restart unless-stopped \
@@ -178,22 +217,24 @@ jobs:
             exit 1
 
         env:
-          BACKEND_IMAGE_URI: ${{ steps.build-and-push.outputs.backend_image_uri }}
+          BACKEND_IMAGE_URI:  ${{ steps.build-and-push.outputs.backend_image_uri }}
           FRONTEND_IMAGE_URI: ${{ steps.build-and-push.outputs.frontend_image_uri }}
-          NGINX_IMAGE_URI: ${{ steps.build-and-push.outputs.nginx_image_uri }}
-          CONTAINER_BACKEND: ${{ env.CONTAINER_BACKEND }}
+          NGINX_IMAGE_URI:    ${{ steps.build-and-push.outputs.nginx_image_uri }}
+          CONTAINER_BACKEND:  ${{ env.CONTAINER_BACKEND }}
           CONTAINER_FRONTEND: ${{ env.CONTAINER_FRONTEND }}
-          CONTAINER_NGINX: ${{ env.CONTAINER_NGINX }}
-          AWS_REGION: ${{ env.AWS_REGION }}
-          ECR_REGISTRY: ${{ env.ECR_REGISTRY }}
+          CONTAINER_NGINX:    ${{ env.CONTAINER_NGINX }}
+          AWS_REGION:         ${{ env.AWS_REGION }}
+          ECR_REGISTRY:       ${{ env.ECR_REGISTRY }}
+
     outputs:
-      backend_image_uri: ${{ steps.build-and-push.outputs.backend_image_uri }}
+      backend_image_uri:  ${{ steps.build-and-push.outputs.backend_image_uri }}
       frontend_image_uri: ${{ steps.build-and-push.outputs.frontend_image_uri }}
-      nginx_image_uri: ${{ steps.build-and-push.outputs.nginx_image_uri }}
-  # ── 6. Create GitHub Release ─────────────────────────────────────────────
+      nginx_image_uri:    ${{ steps.build-and-push.outputs.nginx_image_uri }}
+
+  # ── 9. Create GitHub Release ───────────────────────────────────────────────
   release:
     name: Create GitHub Release
-    needs: deploy          #Only if deploy is successful
+    needs: deploy
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
@@ -207,29 +248,31 @@ jobs:
         id: date
         run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
 
-      - name: Debug Deploy Outputs
+      - name: Debug deploy outputs
         run: |
-          echo "Backend Image: ${{ needs.deploy.outputs.backend_image_uri }}"
+          echo "Backend Image:  ${{ needs.deploy.outputs.backend_image_uri }}"
           echo "Frontend Image: ${{ needs.deploy.outputs.frontend_image_uri }}"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}-${{ steps.date.outputs.date }}
-          name: Release v${{ github.run_number }} - ${{ steps.date.outputs.date }}
+          tag_name: hello-world-v${{ github.run_number }}-${{ steps.date.outputs.date }}
+          name: hello_world — Release v${{ github.run_number }} (${{ steps.date.outputs.date }})
           body: |
-            ## Deployment Summary
+            ## Deployment Summary — hello_world
 
-            - **Backend Image**: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:backend-${{ github.sha }}`
-            - **Frontend Image**: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:frontend-${{ github.sha }}`
+            | Image    | URI |
+            |----------|-----|
+            | Backend  | `${{ needs.deploy.outputs.backend_image_uri }}` |
+            | Frontend | `${{ needs.deploy.outputs.frontend_image_uri }}` |
+            | Nginx    | `${{ needs.deploy.outputs.nginx_image_uri }}` |
+
             - **Commit**: `${{ github.sha }}`
-            - **Deployed to**: EC2 Production
+            - **Deployed to**: EC2 DEV
 
             Automatic release generated by GitHub Actions.
-
           draft: false
           prerelease: false
           generate_release_notes: true
-
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
