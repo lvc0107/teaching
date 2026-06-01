@@ -27,6 +27,7 @@ Current stack for this project:
 ### Docker Compose (recommended)
 
 ```bash
+docker compose down
 docker compose up --build
 go  to "http://localhost:8080/
 ```
