@@ -182,13 +182,126 @@ app.add_middleware(
 
 ## 📊 Metrics Endpoint
 
-The `/metrics` endpoint integrates with AWS CloudWatch to provide:
+The `/metrics` endpoint aggregates AWS metrics for real-time monitoring and dashboard display.
 
-- EC2 instance CPU utilization
-- Memory usage trends
-- Cost Explorer data (if available)
+**Endpoint:** `GET /metrics`
 
-Requires IAM role with permissions on EC2 and Cost Explorer.
+**Response:**
+
+```json
+{
+  "ec2_metrics": [
+    {
+      "instance_id": "i-0123456789abcdef0",
+      "state": "running",
+      "cpu_percent": 15.5
+    }
+  ],
+  "ecr_metrics": [
+    {
+      "repository_name": "teaching/apps/hello_world/backend",
+      "image_count": 5
+    },
+    {
+      "repository_name": "teaching/apps/hello_world/frontend",
+      "image_count": 3
+    }
+  ],
+  "cost_metrics": {
+    "month_to_date_usd": 2.45,
+    "today_usd": 0.15
+  }
+}
+```
+
+### EC2 Metrics
+
+| Field | Description | Range |
+|-------|-------------|-------|
+| `instance_id` | AWS instance identifier | e.g., `i-0123...` |
+| `state` | Instance state | `running`, `stopped`, `terminated` |
+| `cpu_percent` | Average CPU utilization (last 10 min) | 0-100% |
+
+**Interpreting CPU Usage (t2.micro):**
+
+- **0-5%:** Idle server; minimal traffic
+- **5-20%:** Light load; normal operation
+- **20-50%:** Medium load; processing active
+- **50-100%:** Heavy load; approaching capacity limits
+- **100%:** Saturated; using CPU credits (t2 burst)
+
+### ECR (Image Repository) Metrics
+
+| Field | Description |
+|-------|-------------|
+| `repository_name` | ECR repository path |
+| `image_count` | Number of tagged Docker images |
+
+**What is Image Count?**
+
+- Each `docker push` with a tag creates a new image entry
+- Example: If you pushed `v1.0`, `v1.1`, `v1.2`, and `latest` → image_count = 4
+- Layers are shared between similar images (efficient storage)
+- Storage cost = unique layer bytes, NOT linear with image_count
+
+**Cleanup old images to save ECR storage:**
+
+```bash
+# Keep only last 10 images
+aws ecr batch-delete-image \
+  --repository-name backend \
+  --image-ids $(aws ecr describe-images --repository-name backend \
+    --query 'sort_by(imageDetails,& imagePushedAt)[:-10].imageIds[]' \
+    --output text)
+```
+
+### Cost Explorer Metrics
+
+| Field | Description | Notes |
+|-------|-------------|-------|
+| `month_to_date_usd` | Total spend from 1st to today | Includes all AWS services |
+| `today_usd` | Yesterday's actual cost | ~24hr delay from Cost Explorer |
+
+**Cost Breakdown (typical t2.micro):**
+
+- EC2 instance: $9/month
+- EBS storage (8GB): $0.80/month
+- Data transfer: $0.09/GB (varies)
+- **Total:** $10-15/month after free tier
+
+> ⚠️ Note: Cost Explorer API only available in `us-east-1` region and has ~24-hour delay. `today_usd` shows yesterday's cost.
+
+### IAM Permissions Required
+
+The EC2 instance's IAM role must have:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": [
+    "ec2:DescribeInstances",
+    "cloudwatch:GetMetricStatistics",
+    "ecr:DescribeRepositories",
+    "ecr:ListImages",
+    "ce:GetCostAndUsage"
+  ],
+  "Resource": "*"
+}
+```
+
+### Implementation
+
+The metrics are collected from [`app/services/metric_service.py`](./app/services/metric_service.py):
+
+```python
+# This is called by the /metrics endpoint
+service = AWSDashboardService()
+ec2_data = service.get_ec2_metrics()        # From EC2 API + CloudWatch
+ecr_data = service.get_ecr_metrics()        # From ECR API
+cost_data = service.get_cost_metrics()      # From Cost Explorer API
+```
+
+Detailed inline documentation in `metric_service.py` explains each metric type and what to expect.
 
 ---
 

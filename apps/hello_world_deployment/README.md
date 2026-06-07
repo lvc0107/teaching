@@ -1,8 +1,8 @@
-# Hello Deploy — FastAPI + Svelte Microservice
+# Lab0:  Hello Deploy — FastAPI + Svelte Microservice
 
 > Minimal microservice to practice CI/CD deployment pipelines on AWS (ECR + EC2 + GitHub Actions).
 > The deployment is fully automated via GitHub Actions — see [
-`../../.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
+.github/workflows/deploy-hello-world.yml`](../../.github/workflows/deploy-hello-world.yml).
 
 Current stack for this project:
 

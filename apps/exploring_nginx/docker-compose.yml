@@ -1,0 +1,94 @@
+version: "3.8"
+
+services:
+  backend-health:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend-health-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+    environment:
+      - UVICORN_HOST=0.0.0.0
+      - UVICORN_PORT=8000
+      - UVICORN_MODULE=main_health:app
+      - UVICORN_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  backend-resources:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend-resources-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+    environment:
+      - UVICORN_HOST=0.0.0.0
+      - UVICORN_PORT=8001
+      - UVICORN_MODULE=main_resources:app
+      - UVICORN_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/api/resources/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  backend-load:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend-load-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+    environment:
+      - UVICORN_HOST=0.0.0.0
+      - UVICORN_PORT=8002
+      - UVICORN_MODULE=main_load:app
+      - UVICORN_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/api/load/experiments" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend-container
+    restart: unless-stopped
+    networks:
+      - hello-network
+    # No public port — Nginx proxies to this internally
+
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:80"          # Access at http://localhost:8080
+    depends_on:
+      backend-health:
+        condition: service_healthy
+      backend-resources:
+        condition: service_started
+      frontend:
+        condition: service_started
+    networks:
+      - hello-network
+
+networks:
+  hello-network:
+    driver: bridge
