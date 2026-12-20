@@ -73,35 +73,35 @@ def demo_list():
     # a + b                O(n + k)        | O(n + k)
     # a * m                O(n * m)        | O(n * m)
     # remove all matches (comprehension)  O(n) | O(n)
-    a = [3, 1, 2]
-    a.append(4); p("append(4) on [3,1,2]", a)  # -> [3, 1, 2, 4]
-    a = [1, 2]; a.extend([3, 4]); p("extend([3,4]) on [1,2]", a)  # -> [1, 2, 3, 4]
-    a = [1, 3]; a.insert(1, 2); p("insert(1, 2) on [1,3]", a)  # -> [1, 2, 3]
-    a = [1, 2, 3]; p("pop() on [1,2,3]", a.pop()); p("  list afterward", a)  # -> 3 ; [1, 2]
-    a = [1, 2, 3]; p("pop(0) on [1,2,3]", a.pop(0)); p("  list afterward", a)  # -> 1 ; [2, 3]
-    a = [1, 2, 3]; p("pop(1) on [1,2,3]", a.pop(1)); p("  list afterward", a)  # -> 2 ; [1, 3]
+    a = [30, 10, 20]
+    a.append(40); p("append(40) on [30,10,20]", a)  # -> [30, 10, 20, 40]
+    a = [10, 20]; a.extend([30, 40]); p("extend([30,40]) on [10,20]", a)  # -> [10, 20, 30, 40]
+    a = [10, 30]; a.insert(1, 20); p("insert(1, 20) on [10,30]", a)  # -> [10, 20, 30]
+    a = [10, 20, 30]; p("pop() on [10,20,30]", a.pop()); p("  list afterward", a)  # -> 30 ; [10, 20]
+    a = [10, 20, 30]; p("pop(0) on [10,20,30]", a.pop(0)); p("  list afterward", a)  # -> 10 ; [20, 30]
+    a = [10, 20, 30]; p("pop(1) on [10,20,30]", a.pop(1)); p("  list afterward", a)  # -> 20 ; [10, 30]
     try:
-        a = [1, 2, 3]; a.pop(4)
+        a = [10, 20, 30]; a.pop(4)
     except IndexError:
-        p("pop(4) on [1,2,3]  IndexError", "IndexError")  # -> 'IndexError'
-    a = [1, 2, 3, 2]; a.remove(2); p("remove(2) Remove first occurrence of value on [1,2,3,2]", a)  # -> [1, 3, 2]
+        p("pop(4) on [10,20,30]  IndexError", "IndexError")  # -> 'IndexError'
+    a = [10, 20, 30, 20]; a.remove(20); p("remove(20) Remove first occurrence of value on [10,20,30,20]", a)  # -> [10, 30, 20]
     try:
-        a = [1, 2, 3, 2]; a.remove(4)
+        a = [10, 20, 30, 20]; a.remove(40)
     except ValueError:
-        p("remove(4) on [1,2,3,2]  ValueError", "ValueError")  # -> 'ValueError'
+        p("remove(40) on [10,20,30,20]  ValueError", "ValueError")  # -> 'ValueError'
 
-    a = [1, 2, 3, 2, 4, 2]
-    a = [x for x in a if x != 2]  # [1, 3, 4]
-    p("remove all occurrences of 2 over [1, 2, 3, 2, 4, 2] in O(n)", a)  # -> [1, 3, 4]
+    a = [10, 20, 30, 20, 40, 20]
+    a = [x for x in a if x != 20]  # [10, 30, 40]
+    p("remove all occurrences of 20 over [10, 20, 30, 20, 40, 20] in O(n)", a)  # -> [10, 30, 40]
 
-    a = [1, 2, 3]; a.reverse(); p("reverse() on [1,2,3]", a)  # -> [3, 2, 1]
-    a = [3, 1, 2]; a.sort(); p("sort() on [3,1,2]", a)  # -> [1, 2, 3]
+    a = [10, 20, 30]; a.reverse(); p("reverse() on [10,20,30]", a)  # -> [30, 20, 10]
+    a = [30, 10, 20]; a.sort(); p("sort() on [30,10,20]", a)  # -> [10, 20, 30]
     a = ["bb", "a", "ccc"]; a.sort(key=len, reverse=True); p("sort(key=len, reverse=True)", a)  # -> ['ccc', 'bb', 'a']
     a = ["bb", "a", "ccc"]; a.sort(key=len, reverse=False); p("sort(key=len, reverse=False)", a)  # -> ['a', 'bb', 'ccc']
-    a = [1, 2, 2, 3]; p("count(2) on [1,2,2,3]", a.count(2))  # -> 2
-    p("index(3) on [1,2,2,3]", a.index(3))  # -> 3
-    b = a.copy(); b.append(9); p("copy() original)", a)  # -> [1, 2, 2, 3]
-    b = a.copy(); b.append(9); p("copy() new instance modified", b)  # -> [1, 2, 2, 3, 9]
+    a = [10, 20, 20, 40]; p("count(20) on [10,20,20,40]", a.count(20))  # -> 2
+    p("index(40) on [10,20,20,40]", a.index(40))  # -> 3
+    b = a.copy(); b.append(90); p("copy() original)", a)  # -> [10, 20, 20, 40]
+    b = a.copy(); b.append(90); p("copy() new instance modified", b)  # -> [10, 20, 20, 40, 90]
     a.clear(); p("clear()", a)  # -> []
 
 
@@ -141,24 +141,24 @@ def demo_slices():
     b[0] = 99
     p("a[:] makes a copy. Original after b[0] = 99", a)  # -> [10, 20, 30, 40, 50]
 
-    b = [1, 2, 3, 4, 5]
-    b[1:3] = [20, 30, 40]; p("assign slice [1:3] = [20,30,40]", b)  # -> [1, 20, 30, 40, 4, 5]
-    b = [1, 2, 3, 4, 5]
-    b[1:3] = []; p("assign an empty list to delete a slice", b)  # -> [1, 4, 5]
-    b = [1, 2, 3, 4, 5]
+    b = [10, 20, 30, 40, 50]
+    b[1:3] = [20, 30, 40]; p("assign slice [1:3] = [20,30,40]", b)  # -> [10, 20, 30, 40, 40, 50]
+    b = [10, 20, 30, 40, 50]
+    b[1:3] = []; p("assign an empty list to delete a slice", b)  # -> [10, 40, 50]
+    b = [10, 20, 30, 40, 50]
     del b[::2]; p("del b[::2] (delete even indices)", b)  # -> [2, 4]
     b = [1, 2, 3, 4, 5]
     b[::2] = [0, 0, 0]; p("b[::2] = [0,0,0] (match the extended slice length)", b)  # -> [0, 2, 0, 4, 0]
-    b = [1, 2, 3]
-    b[1:1] = ["x", "y"]; p("b[1:1] = [...] insert without replacing", b)  # -> [1, 'x', 'y', 2, 3]
-    b = [1, 2, 3]
-    b[len(b):] = [4, 5]; p("b[len(b):] = [...] equivale a extend", b)  # -> [1, 2, 3, 4, 5]
+    b = [10, 20, 30]
+    b[1:1] = ["x", "y"]; p("b[1:1] = [...] insert without replacing", b)  # -> [10, 'x', 'y', 20, 30]
+    b = [10, 20, 30]
+    b[len(b):] = [40, 50]; p("b[len(b):] = [...] equivale a extend", b)  # -> [10, 20, 30, 40, 50]
 
     s = "abcdefg"
     p("str: 'abcdefg'[2:5]", s[2:5])  # -> 'cde'
     p("str: 'abcdefg'[::-1] (invertir)", s[::-1])  # -> 'gfedcba'
     p("str: palindrome 'wow' == 'wow'[::-1]", "wow" == "wow"[::-1])  # -> True
-    p("tuple: (1,2,3,4)[1:3]", (1, 2, 3, 4)[1:3])  # -> (2, 3)
+    p("tuple: (10,20,30,40)[1:3]", (10, 20, 30, 40)[1:3])  # -> (20, 30)
     p("range: range(10)[2:8:2]", range(10)[2:8:2])  # -> range(2, 8, 2)
     p("bytes: b'abcdef'[1:4]", b"abcdef"[1:4])  # -> b'bcd'
 
@@ -172,7 +172,7 @@ def demo_slices():
     p("matrix: first two rows m[:2]", m[:2])  # -> [[1, 2, 3], [4, 5, 6]]
     p("submatrix [row[:2] for row in m[:2]]", [row[:2] for row in m[:2]])  # -> [[1, 2], [4, 5]]
 
-    n = [1, 2, 3, 4, 5, 6]
+    n = [10, 20, 30, 40, 50, 60]
     k = 2
     p("rotate left n[k:] + n[:k]", n[k:] + n[:k])  # -> [3, 4, 5, 6, 1, 2]
     p("rotate right n[-k:] + n[:-k]", n[-k:] + n[:-k])  # -> [5, 6, 1, 2, 3, 4]
@@ -198,10 +198,10 @@ def demo_tuple():
     # tuple(it)            O(n)     | O(n)
     # Desempaquetado       O(n)     | O(1)
     # Tuples are immutable. Creating a modified tuple takes O(n).
-    t = (1, 2, 2, 3)
-    p("count(2) on (1,2,2,3)", t.count(2))  # -> 2
-    p("index(3) on (1,2,2,3)", t.index(3))  # -> 3
-    p("t[1:4]", t[1:4])  # -> (2, 2, 3)
+    t = (10, 20, 20, 40)
+    p("count(20) on (10,20,20,40)", t.count(20))  # -> 2
+    p("index(40) on (10,20,20,40)", t.index(40))  # -> 3
+    p("t[1:4]", t[1:4])  # -> (20, 20, 40)
     x, y = (10, 20); p("unpack x, y = (10, 20)", (x, y))  # -> (10, 20)
     x, y = [10, 20]; p("unpack x, y = [10, 20]", (x, y))  # -> [10, 20
 
@@ -221,18 +221,18 @@ def demo_dict():
     # clear()                  O(n)      | O(1)
     # fromkeys(it)             O(k)      | O(k)
     # d | other                 O(n + k)  | O(n + k)
-    d = {"a": 1, "b": 2}
-    p("get('a')", d.get("a"))  # -> 1
+    d = {"a": 10, "b": 20}
+    p("get('a')", d.get("a"))  # -> 10
     p("get('z', 0)", d.get("z", 0))  # -> 0
     p("keys()", list(d.keys()))  # -> ['a', 'b']
-    p("values()", list(d.values()))  # -> [1, 2]
-    p("items()", list(d.items()))  # -> [('a', 1), ('b', 2)]
-    d2 = dict(d); d2.update({"b": 20, "c": 3}); p("update({'b':20,'c':3})", d2)  # -> {'a': 1, 'b': 20, 'c': 3}
-    d2 = dict(d); p("setdefault('c', 3)", d2.setdefault("c", 3)); p("  dict afterward", d2)  # -> 3 ; {'a': 1, 'b': 2, 'c': 3}
-    d2 = dict(d); p("pop('a')", d2.pop("a")); p("pop('z', None)", d2.pop("z", None))  # -> 1 ; None
-    d2 = dict(d); p("popitem() (last inserted)", d2.popitem())  # -> ('b', 2)
+    p("values()", list(d.values()))  # -> [10, 20]
+    p("items()", list(d.items()))  # -> [('a', 10), ('b', 20)]
+    d2 = dict(d); d2.update({"b": 20, "c": 30}); p("update({'b':20,'c':30})", d2)  # -> {'a': 10, 'b': 20, 'c': 30}
+    d2 = dict(d); p("setdefault('c', 30)", d2.setdefault("c", 30)); p("  dict afterward", d2)  # -> 30 ; {'a': 10, 'b': 20, 'c': 30}
+    d2 = dict(d); p("pop('a')", d2.pop("a")); p("pop('z', None)", d2.pop("z", None))  # -> 10 ; None
+    d2 = dict(d); p("popitem() (last inserted)", d2.popitem())  # -> ('b', 20)
     p("fromkeys(['x','y'], 0)", dict.fromkeys(["x", "y"], 0))  # -> {'x': 0, 'y': 0}
-    c = d.copy(); c["a"] = 99; p("copy() modify the copy (original)", d)  # -> {'a': 1, 'b': 2}
+    c = d.copy(); c["a"] = 99; p("copy() modify the copy (original)", d)  # -> {'a': 10, 'b': 20}
     d2 = dict(d); d2.clear(); p("clear()", d2)  # -> {}
 
 
@@ -257,24 +257,24 @@ def demo_set():
     # copy() / set(a)                            O(n)               | O(n)
     # clear()                                    O(n)               | O(1)
     # len(s)                                     O(1)               | O(1)
-    a, b = {1, 2, 3}, {3, 4}
-    s = {1, 2}; s.add(3); p("add(3) on {1,2}", s)  # -> {1, 2, 3}
-    s = {1, 2, 3}; s.remove(2); p("remove(2) on {1,2,3}", s)  # -> {1, 3}
+    a, b = {10, 20, 30}, {30, 40}
+    s = {10, 20}; s.add(30); p("add(30) on {10,20}", s)  # -> {10, 20, 30}
+    s = {10, 20, 30}; s.remove(20); p("remove(20) on {10,20,30}", s)  # -> {10, 30}
     try:
-        s = {1, 2, 3}; s.remove(99); p("remove(99) on {1,2,3}", s)  # -> KeyError
+        s = {10, 20, 30}; s.remove(99); p("remove(99) on {10,20,30}", s)  # -> KeyError
     except KeyError:
         p("remove(99) on {1,2,3}  KeyError", "KeyError")  # -> 'KeyError'
-    s = {1, 2, 3}; s.discard(99); p("discard(99) (no error)", s)  # -> {1, 2, 3}
-    s = {1}; p("pop() on {1}", s.pop())  # -> 1
-    p("pop() on {1}", s)  # -> {}
+    s = {10, 20, 30}; s.discard(99); p("discard(99) (no error)", s)  # -> {10, 20, 30}
+    s = {10}; p("pop() on {10}", s.pop())  # -> 10
+    p("pop() on {10}", s)  # -> {}
     try:
         set().pop()  # KeyError: 'pop from an empty set'
     except KeyError:
         p("pop() on set()  KeyError", "KeyError")  # -> 'KeyError'
-    p("union({3,4})", a.union(b))  # -> {1, 2, 3, 4}
-    p("intersection({3,4})", a.intersection(b))  # -> {3}
-    p("difference({3,4})", a.difference(b))  # -> {1, 2}
-    p("symmetric_difference({3,4})", a.symmetric_difference(b))  # -> {1, 2, 4}
+    p("union({30,40})", a.union(b))  # -> {10, 20, 30, 40}
+    p("intersection({30,40})", a.intersection(b))  # -> {30}
+    p("difference({30,40})", a.difference(b))  # -> {10, 20}
+    p("symmetric_difference({30,40})", a.symmetric_difference(b))  # -> {10, 20, 40}
     # Symmetric difference keeps elements in exactly one set.
     # This is the union minus the intersection. Both sets contain 3, so it drops out.
     #   a ^ b  ==  (a | b) - (a & b)  ==  (a - b) | (b - a)
@@ -283,14 +283,14 @@ def demo_set():
     # symmetric_difference_update and ^= modify the set in place.
     # Compare IDs across systems to find records present in only one system.
     # {"t1","t2","t3"} ^ {"t2","t3","t4"} -> {'t1', 't4'}
-    s = set(a); s.update({7}); p("update({7})", s)  # -> {1, 2, 3, 7}
-    s = set(a); s.intersection_update(b); p("intersection_update({3,4})", s)  # -> {3}
-    s = set(a); s.difference_update(b); p("difference_update({3,4})", s)  # -> {1, 2}
-    s = set(a); s.symmetric_difference_update(b); p("symmetric_difference_update({3,4})", s)  # -> {1, 2, 4}
-    p("issubset({1,2,3,4})", {1, 2}.issubset({1, 2, 3, 4}))  # -> True
-    p("issuperset({1})", a.issuperset({1}))  # -> True
+    s = set(a); s.update({70}); p("update({70})", s)  # -> {10, 20, 30, 70}
+    s = set(a); s.intersection_update(b); p("intersection_update({30,40})", s)  # -> {30}
+    s = set(a); s.difference_update(b); p("difference_update({30,40})", s)  # -> {10, 20}
+    s = set(a); s.symmetric_difference_update(b); p("symmetric_difference_update({30,40})", s)  # -> {10, 20, 40}
+    p("issubset({10,20,30,40})", {10, 20}.issubset({10, 20, 30, 40}))  # -> True
+    p("issuperset({10})", a.issuperset({10}))  # -> True
     p("isdisjoint({8,9})", a.isdisjoint({8, 9}))  # -> True
-    c = a.copy(); c.add(9); p("copy() modify the copy (original)", a)  # -> {1, 2, 3}
+    c = a.copy(); c.add(90); p("copy() modify the copy (original)", a)  # -> {10, 20, 30}
     s = set(a); s.clear(); p("clear()", s)  # -> set()
 
 
@@ -301,16 +301,16 @@ def demo_frozenset():
     # symmetric_difference O(n + k) | issubset O(n) | issuperset O(k) | isdisjoint O(min(n, k))
     # Space for a new frozenset scales with the result size.
     # hash(fs) takes O(n) the first time. Immutable sets lack add, remove and update.
-    a, b = frozenset({1, 2, 3}), frozenset({3, 4})
-    p("union", set(a.union(b)))  # -> {1, 2, 3, 4}
-    p("intersection", set(a.intersection(b)))  # -> {3}
-    p("difference", set(a.difference(b)))  # -> {1, 2}
-    p("symmetric_difference", set(a.symmetric_difference(b)))  # -> {1, 2, 4}
-    p("issubset", frozenset({1}).issubset(a))  # -> True
-    p("issuperset", a.issuperset({1, 2}))  # -> True
+    a, b = frozenset({10, 20, 30}), frozenset({30, 40})
+    p("union", set(a.union(b)))  # -> {10, 20, 30, 40}
+    p("intersection", set(a.intersection(b)))  # -> {30}
+    p("difference", set(a.difference(b)))  # -> {10, 20}
+    p("symmetric_difference", set(a.symmetric_difference(b)))  # -> {10, 20, 40}
+    p("issubset", frozenset({10}).issubset(a))  # -> True
+    p("issuperset", a.issuperset({10, 20}))  # -> True
     p("isdisjoint", a.isdisjoint({8}))  # -> True
     p("copy() (same immutable object)", a.copy() is a)  # -> True
-    p("used as a dictionary key", {frozenset({1, 2}): "ok"}[frozenset({2, 1})])  # -> 'ok'
+    p("used as a dictionary key", {frozenset({10, 20}): "ok"}[frozenset({20, 10})])  # -> 'ok'
 
 
 def demo_sorted():
@@ -320,18 +320,18 @@ def demo_sorted():
     # list.sort() takes O(n log n) time and O(n) auxiliary space in the worst case.
     # A key function adds O(n) calls and O(n) space to store keys.
     # Stable sorting supports multiple criteria in successive passes.
-    a = [3, 1, 2]
-    p("sorted([3,1,2])", sorted(a))  # -> [1, 2, 3]
-    p("  original unchanged", a)  # -> [3, 1, 2]
-    r = a.sort(); p("a.sort() returns", r); p("  a afterward", a)  # -> None ; [1, 2, 3]
-    p("sorted(..., reverse=True)", sorted([3, 1, 2], reverse=True))  # -> [3, 2, 1]
+    a = [30, 10, 20]
+    p("sorted([30,10,20])", sorted(a))  # -> [10, 20, 30]
+    p("  original unchanged", a)  # -> [30, 10, 20]
+    r = a.sort(); p("a.sort() returns", r); p("  a afterward", a)  # -> None ; [10, 20, 30]
+    p("sorted(..., reverse=True)", sorted([30, 10, 20], reverse=True))  # -> [30, 20, 10]
     p("sorted('cab') (string)", sorted("cab"))  # -> ['a', 'b', 'c']
-    p("sorted((3,1,2)) (tuple) returns a list", sorted((3, 1, 2)))  # -> [1, 2, 3]
-    p("sorted({3,1,2}) (set)", sorted({3, 1, 2}))  # -> [1, 2, 3]
-    p("sorted({'b':1,'a':2}) (sorts keys)", sorted({"b": 1, "a": 2}))  # -> ['a', 'b']
-    p("sorted(d.items()) (by key)", sorted({"b": 1, "a": 2}.items()))  # -> [('a', 2), ('b', 1)]
-    p("sorted(d, key=d.get) (by value)", sorted({"b": 1, "a": 2, "c": 0}, key=lambda k: {"b": 1, "a": 2, "c": 0}[k]))  # -> ['c', 'b', 'a']
-    p("sorted(gen) (generator)", sorted(x * x for x in (3, -1, 2)))  # -> [1, 4, 9]
+    p("sorted((30,10,20)) (tuple) returns a list", sorted((30, 10, 20)))  # -> [10, 20, 30]
+    p("sorted({30,10,20}) (set)", sorted({30, 10, 20}))  # -> [10, 20, 30]
+    p("sorted({'b':10,'a':20}) (sorts keys)", sorted({"b": 10, "a": 20}))  # -> ['a', 'b']
+    p("sorted(d.items()) (by key)", sorted({"b": 10, "a": 20}.items()))  # -> [('a', 20), ('b', 10)]
+    p("sorted(d, key=d.get) (by value)", sorted({"b": 10, "a": 20, "c": 0}, key=lambda k: {"b": 10, "a": 20, "c": 0}[k]))  # -> ['c', 'b', 'a']
+    p("sorted(gen) (generator)", sorted(x * x for x in (30, -10, 20)))  # -> [100, 400, 900]
     p("key=len", sorted(["ccc", "a", "bb"], key=len))  # -> ['a', 'bb', 'ccc']
     p("key=str.lower (case insensitive)", sorted(["b", "A", "c"], key=str.lower))  # -> ['A', 'b', 'c']
     p("key=abs", sorted([-3, 1, -2], key=abs))  # -> [1, -2, -3]
@@ -368,42 +368,42 @@ def demo_copy():
     # b = a              O(1) | O(1)   (another reference)
     # copy.copy / .copy() O(n) | O(n)  (shallow copy with shared items)
     # copy.deepcopy       O(N) | O(N)  (memoizes objects to handle cycles)
-    a = [[1, 2], [3, 4]]
+    a = [[10, 20], [30, 40]]
     b = a
-    b.append([5]); p("b = a shares everything: a after b.append", a)  # -> [[1, 2], [3, 4], [5]]
+    b.append([50]); p("b = a shares everything: a after b.append", a)  # -> [[10, 20], [30, 40], [50]]
 
-    a = [[1, 2], [3, 4]]
+    a = [[10, 20], [30, 40]]
     for label, c in (("a.copy()", a.copy()), ("list(a)", list(a)), ("a[:]", a[:]), ("copy.copy(a)", copy.copy(a))):
         c[0].append(99)
-        p(f"{label} shallow copy: a after c[0].append(99)", a)  # -> [[1, 2, 99], [3, 4]] (all four times)
+        p(f"{label} shallow copy: a after c[0].append(99)", a)  # -> [[10, 20, 99], [30, 40]] (all four times)
         a[0].remove(99)
 
     d = copy.deepcopy(a)
     d[0].append(99); d[1].append(77)
-    p("deepcopy: modified copy", d)  # -> [[1, 2, 99], [3, 4, 77]]
-    p("deepcopy: original unchanged", a)  # -> [[1, 2], [3, 4]]
+    p("deepcopy: modified copy", d)  # -> [[10, 20, 99], [30, 40, 77]]
+    p("deepcopy: original unchanged", a)  # -> [[10, 20], [30, 40]]
     p("deepcopy: same nested objects?", a[0] is d[0])  # -> False
 
     s = a.copy(); s.append([9])
-    p("shallow copy after appending to the outer container", a)  # -> [[1, 2], [3, 4]]
+    p("shallow copy after appending to the outer container", a)  # -> [[10, 20], [30, 40]]
 
-    cfg = {"db": {"host": "x", "ports": [1, 2]}}
+    cfg = {"db": {"host": "x", "ports": [10, 20]}}
     shallow, deep = cfg.copy(), copy.deepcopy(cfg)
     shallow["db"]["host"] = "changed"
-    p("nested dict: shallow copy changes the original", cfg)  # -> {'db': {'host': 'changed', 'ports': [1, 2]}}
+    p("nested dict: shallow copy changes the original", cfg)  # -> {'db': {'host': 'changed', 'ports': [10, 20]}}
     deep["db"]["ports"].append(3)
-    p("nested dict: deepcopy leaves the original unchanged", cfg)  # -> {'db': {'host': 'changed', 'ports': [1, 2]}}
+    p("nested dict: deepcopy leaves the original unchanged", cfg)  # -> {'db': {'host': 'changed', 'ports': [10, 20]}}
 
-    ds = {"a": {1, 2}, "b": [1]}
+    ds = {"a": {10, 20}, "b": [10]}
     ds_shallow, ds_deep = ds.copy(), copy.deepcopy(ds)
-    ds_shallow["a"].add(3)
-    p("dict with a set: copy() shares the nested set", ds)  # -> {'a': {1, 2, 3}, 'b': [1]}
+    ds_shallow["a"].add(30)
+    p("dict with a set: copy() shares the nested set", ds)  # -> {'a': {10, 20, 30}, 'b': [10]}
     ds_deep["a"].add(99)
-    p("dict with a set: deepcopy leaves the original unchanged", ds)  # -> {'a': {1, 2, 3}, 'b': [1]}
+    p("dict with a set: deepcopy leaves the original unchanged", ds)  # -> {'a': {10, 20, 30}, 'b': [10]}
 
-    sc = {1, 2}; sc_copy = set(sc); sc_copy.add(3)
-    p("immutable items only need set(s) (original)", sc)  # -> {1, 2}
-    fs = {frozenset({1}), (1, 2)}
+    sc = {10, 20}; sc_copy = set(sc); sc_copy.add(30)
+    p("immutable items only need set(s) (original)", sc)  # -> {10, 20}
+    fs = {frozenset({10}), (10, 20)}
     p("set of immutable frozensets and tuples, safe to copy()", copy.copy(fs) == copy.deepcopy(fs))  # -> True
 
     shared = [[0] * 3] * 3
@@ -413,16 +413,16 @@ def demo_copy():
     independent[0][0] = 1
     p("independent rows [[0]*3 for _ in range(3)]", independent)  # -> [[1, 0, 0], [0, 0, 0], [0, 0, 0]]
 
-    m = [[1, 2], [3, 4]]
+    m = [[10, 20], [30, 40]]
     m2 = copy.deepcopy(m); m2[0][0] = 100
-    p("matrix: deepcopy", (m, m2))  # -> ([[1, 2], [3, 4]], [[100, 2], [3, 4]])
+    p("matrix: deepcopy", (m, m2))  # -> ([[10, 20], [30, 40]], [[100, 20], [30, 40]])
 
-    t = ([1], [2])
+    t = ([10], [20])
     t2 = copy.deepcopy(t); t2[0].append(9)
-    p("tuple of lists with independent deep copy", (t, t2))  # -> (([1], [2]), ([1, 9], [2]))
+    p("tuple of lists with independent deep copy", (t, t2))  # -> (([10], [20]), ([10, 9], [20]))
     p("atomic immutable objects can be reused: deepcopy(5) is 5", copy.deepcopy(5) == 5)  # -> True
 
-    c1 = [1, 2]; c1.append(c1)
+    c1 = [10, 20]; c1.append(c1)
     c2 = copy.deepcopy(c1)
     p("circular reference preserved", (c2[2] is c2, c2[2] is c1))  # -> (True, False)
 
@@ -713,20 +713,20 @@ def demo_deque():
     # reverse()                   O(n) | O(1)
     # copy() / clear()            O(n) | O(n) / O(1)
     # At maxlen, appending discards the opposite end in O(1).
-    d = deque([1, 2, 3])
-    d.append(4); p("append(4)", list(d))  # -> [1, 2, 3, 4]
-    d.appendleft(0); p("appendleft(0)", list(d))  # -> [0, 1, 2, 3, 4]
-    p("pop()", d.pop())  # -> 4
+    d = deque([10, 20, 30])
+    d.append(40); p("append(40)", list(d))  # -> [10, 20, 30, 40]
+    d.appendleft(0); p("appendleft(0)", list(d))  # -> [0, 10, 20, 30, 40]
+    p("pop()", d.pop())  # -> 40
     p("popleft()", d.popleft())  # -> 0
-    d.extend([7, 8]); p("extend([7,8])", list(d))  # -> [1, 2, 3, 7, 8]
-    d.extendleft([9, 10]); p("extendleft([9,10]) (reverses the order)", list(d))  # -> [10, 9, 1, 2, 3, 7, 8]
-    d = deque([1, 2, 3, 4, 5]); d.rotate(2); p("rotate(2)", list(d))  # -> [4, 5, 1, 2, 3]
-    d.rotate(-2); p("rotate(-2)", list(d))  # -> [1, 2, 3, 4, 5]
-    d = deque([1, 2, 3]); d.insert(1, 99); p("insert(1, 99)", list(d))  # -> [1, 99, 2, 3]
-    d.remove(99); p("remove(99)", list(d))  # -> [1, 2, 3]
-    d.reverse(); p("reverse()", list(d))  # -> [3, 2, 1]
-    p("count(1) / index(3)", (d.count(1), d.index(3)))  # -> (1, 0)
-    c = d.copy(); c.append(0); p("copy() (original)", list(d))  # -> [3, 2, 1]
+    d.extend([70, 80]); p("extend([70,80])", list(d))  # -> [10, 20, 30, 70, 80]
+    d.extendleft([90, 100]); p("extendleft([90,100]) (reverses the order)", list(d))  # -> [100, 90, 10, 20, 30, 70, 80]
+    d = deque([10, 20, 30, 40, 50]); d.rotate(2); p("rotate(2)", list(d))  # -> [40, 50, 10, 20, 30]
+    d.rotate(-2); p("rotate(-2)", list(d))  # -> [10, 20, 30, 40, 50]
+    d = deque([10, 20, 30]); d.insert(1, 99); p("insert(1, 99)", list(d))  # -> [10, 99, 20, 30]
+    d.remove(99); p("remove(99)", list(d))  # -> [10, 20, 30]
+    d.reverse(); p("reverse()", list(d))  # -> [30, 20, 10]
+    p("count(10) / index(30)", (d.count(10), d.index(30)))  # -> (1, 2)
+    c = d.copy(); c.append(0); p("copy() (original)", list(d))  # -> [30, 20, 10]
     m = deque(maxlen=2)
     for i in range(4): m.append(i)
     p("maxlen=2 after appending 0..3", (list(m), m.maxlen))  # -> ([2, 3], 2)
@@ -743,15 +743,15 @@ def demo_namedtuple():
     # _fields                                 O(1) | O(1)
     # Same cost as a tuple with less memory than an equivalent dict.
     P = namedtuple("P", ["x", "y"], defaults=[0])
-    pt = P(1, 2)
-    p("fields pt.x, pt.y", (pt.x, pt.y))  # -> (1, 2)
+    pt = P(10, 20)
+    p("fields pt.x, pt.y", (pt.x, pt.y))  # -> (10, 20)
     p("_fields", P._fields)  # -> ('x', 'y')
     p("_field_defaults", P._field_defaults)  # -> {'y': 0}
-    p("_asdict()", pt._asdict())  # -> {'x': 1, 'y': 2}
-    p("_replace(x=10)", pt._replace(x=10))  # -> P(x=10, y=2)
-    p("_make([5, 6])", P._make([5, 6]))  # -> P(x=5, y=6)
-    p("count(1) / index(2)", (pt.count(1), pt.index(2)))  # -> (1, 1)
-    p("unpack", tuple(pt))  # -> (1, 2)
+    p("_asdict()", pt._asdict())  # -> {'x': 10, 'y': 20}
+    p("_replace(x=10)", pt._replace(x=10))  # -> P(x=10, y=20)
+    p("_make([50, 60])", P._make([50, 60]))  # -> P(x=50, y=60)
+    p("count(10) / index(20)", (pt.count(10), pt.index(20)))  # -> (1, 1)
+    p("unpack", tuple(pt))  # -> (10, 20)
 
 
 def demo_chainmap():
@@ -764,15 +764,15 @@ def demo_chainmap():
     # parents                    O(m) | O(m)
     # maps                       O(1) | O(1)
     # len(cm) / iterar / keys    O(n) | O(n)   (combines keys from all mappings)
-    base, local = {"a": 1, "b": 2}, {"b": 20}
+    base, local = {"a": 10, "b": 20}, {"b": 20}
     cm = ChainMap(local, base)
     p("cm['b'] (first mapping wins)", cm["b"])  # -> 20
-    p("cm['a']", cm["a"])  # -> 1
-    p("maps", cm.maps)  # -> [{'b': 20}, {'a': 1, 'b': 2}]
-    child = cm.new_child({"c": 3}); p("new_child({'c':3}).maps", child.maps)  # -> [{'c': 3}, {'b': 20}, {'a': 1, 'b': 2}]
-    p("parents.maps", child.parents.maps)  # -> [{'b': 20}, {'a': 1, 'b': 2}]
+    p("cm['a']", cm["a"])  # -> 10
+    p("maps", cm.maps)  # -> [{'b': 20}, {'a': 10, 'b': 20}]
+    child = cm.new_child({"c": 30}); p("new_child({'c':30}).maps", child.maps)  # -> [{'c': 30}, {'b': 20}, {'a': 10, 'b': 20}]
+    p("parents.maps", child.parents.maps)  # -> [{'b': 20}, {'a': 10, 'b': 20}]
     p("get('z', 0)", cm.get("z", 0))  # -> 0
-    p("keys / values / items", (sorted(cm.keys()), sorted(cm.values()), sorted(cm.items())))  # -> (['a', 'b'], [1, 20], [('a', 1), ('b', 20)])
+    p("keys / values / items", (sorted(cm.keys()), sorted(cm.values()), sorted(cm.items())))  # -> (['a', 'b'], [10, 20], [('a', 10), ('b', 20)])
     cm["n"] = 1; p("writes affect only the first mapping", local)  # -> {'b': 20, 'n': 1}
     cm.update(k=5); p("update(k=5)", local)  # -> {'b': 20, 'n': 1, 'k': 5}
     p("setdefault('s', 7)", cm.setdefault("s", 7))  # -> 7
@@ -794,14 +794,14 @@ def demo_userdict():
             super().__setitem__(key.upper(), value)
 
     d = UpperKeys()
-    d["a"] = 1
-    p("subclass that stores uppercase keys", dict(d))  # -> {'A': 1}
-    p("data (internal dict)", d.data)  # -> {'A': 1}
-    p("get / keys / values / items", (d.get("A"), list(d.keys()), list(d.values()), list(d.items())))  # -> (1, ['A'], [1], [('A', 1)])
-    d.update({"b": 2}); p("update({'b': 2})", dict(d))  # -> {'A': 1, 'B': 2}
-    p("setdefault('c', 3)", d.setdefault("c", 3))  # -> 3
-    p("pop('C')", d.pop("C"))  # -> 3
-    p("popitem()", d.popitem())  # -> ('B', 2)
+    d["a"] = 10
+    p("subclass that stores uppercase keys", dict(d))  # -> {'A': 10}
+    p("data (internal dict)", d.data)  # -> {'A': 10}
+    p("get / keys / values / items", (d.get("A"), list(d.keys()), list(d.values()), list(d.items())))  # -> (10, ['A'], [10], [('A', 10)])
+    d.update({"b": 20}); p("update({'b': 20})", dict(d))  # -> {'A': 10, 'B': 20}
+    p("setdefault('c', 30)", d.setdefault("c", 30))  # -> 30
+    p("pop('C')", d.pop("C"))  # -> 30
+    p("popitem()", d.popitem())  # -> ('B', 20)
     p("copy()", dict(d.copy()))  # -> {'A': 1}
     p("fromkeys(['X'], 0)", dict(UserDict.fromkeys(["X"], 0)))  # -> {'X': 0}
     d.clear(); p("clear()", dict(d))  # -> {}
@@ -818,17 +818,17 @@ def demo_userlist():
             if item not in self.data:
                 super().append(item)
 
-    u = UniqueList([1, 2])
-    u.append(2); u.append(3)
-    p("subclass that skips duplicates on append", u.data)  # -> [1, 2, 3]
-    u.extend([4]); p("extend([4])", u.data)  # -> [1, 2, 3, 4]
+    u = UniqueList([10, 20])
+    u.append(20); u.append(30)
+    p("subclass that skips duplicates on append", u.data)  # -> [10, 20, 30]
+    u.extend([40]); p("extend([40])", u.data)  # -> [10, 20, 30, 40]
     u.insert(0, 0); p("insert(0, 0)", u.data)  # -> [0, 1, 2, 3, 4]
     p("pop()", u.pop())  # -> 4
-    u.remove(0); p("remove(0)", u.data)  # -> [1, 2, 3]
-    u.reverse(); p("reverse()", u.data)  # -> [3, 2, 1]
-    u.sort(); p("sort()", u.data)  # -> [1, 2, 3]
-    p("count(1) / index(2)", (u.count(1), u.index(2)))  # -> (1, 1)
-    p("copy()", u.copy().data)  # -> [1, 2, 3]
+    u.remove(0); p("remove(0)", u.data)  # -> [10, 20, 30]
+    u.reverse(); p("reverse()", u.data)  # -> [30, 20, 10]
+    u.sort(); p("sort()", u.data)  # -> [10, 20, 30]
+    p("count(10) / index(20)", (u.count(10), u.index(20)))  # -> (1, 1)
+    p("copy()", u.copy().data)  # -> [10, 20, 30]
     u.clear(); p("clear()", u.data)  # -> []
 
 
@@ -1145,8 +1145,8 @@ def demo_numeric_builtins():
     # round, abs, divmod, pow, int(), float(), isinstance, hash of a number   O(1) | O(1)
     # int('...') / float('...') on a string      O(string length) | O(1)
     # key=len in max/min                              O(n) key calls | O(1)
-    p("min(3, 1, 2), max([4, 9, 2])", [min(3, 1, 2), max([4, 9, 2])])  # -> [1, 9]
-    p("sum([1, 2, 3], 10)", sum([1, 2, 3], 10))  # -> 16
+    p("min(30, 10, 20), max([40, 90, 20])", [min(30, 10, 20), max([40, 90, 20])])  # -> [10, 90]
+    p("sum([10, 20, 30], 100)", sum([10, 20, 30], 100))  # -> 160
     p("max(['aa', 'b'], key=len)", max(['aa', 'b'], key=len))  # -> 'aa'
     p("round(7.5), round(-7.5)", [round(7.5), round(-7.5)])  # -> [8, -8]
     p("int('  12 '), float('1e2')", [int('  12 '), float('1e2')])  # -> [12, 100.0]
