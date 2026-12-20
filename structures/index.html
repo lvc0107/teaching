@@ -421,7 +421,7 @@ function showComplexity(time,space){
   $('complexity').hidden=false
 }
 
-function drawListState(values,after,memory){
+function drawListState(values,after,memory,selectedIndices=[]){
   if(memory){
     activeMemory={
       primaryName:memory.primaryName,
@@ -434,7 +434,7 @@ function drawListState(values,after,memory){
     cell.className='cell'
     cell.dataset.index=index
     cell.textContent=value
-    if((after && after[index]!==value)||memory?.primaryFresh?.includes(String(value))) cell.classList.add('fresh')
+    if((after && after[index]!==value)||memory?.primaryFresh?.includes(String(value))||selectedIndices.includes(index)) cell.classList.add('fresh')
     $('cells').append(cell)
   })
   renderSecondaryMemory()
@@ -525,19 +525,53 @@ const sliceWalkthroughs={
   40:{lines:['from collections import deque','d = deque([10, 20, 30, 40, 50])','try: result = d[1:3]','except TypeError: result = "TypeError"','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[1,2,4]}
 }
 
+function selectedSliceIndices(lines,length){
+  const expression=lines.find(line=>line.startsWith('result = '))?.match(/\[[^\]]*\]/)?.[0]
+  if(!expression) return []
+  const parts=expression.slice(1,-1).split(':')
+  if(parts.length<2||parts.length>3||parts.some(part=>part!==''&&!/^-?\d+$/.test(part))) return []
+  const [rawStart,rawStop,rawStep]=parts
+  const stride=rawStep===''||rawStep===undefined?1:Number(rawStep)
+  if(stride===0) return []
+  const clamp=(n,min,max)=>Math.min(Math.max(n,min),max)
+  let start,stop
+  if(stride>0){
+    start=rawStart===''?0:Number(rawStart)
+    stop=rawStop===''?length:Number(rawStop)
+    if(start<0) start+=length
+    if(stop<0) stop+=length
+    start=clamp(start,0,length)
+    stop=clamp(stop,0,length)
+  }else{
+    start=rawStart===''?length-1:Number(rawStart)
+    stop=rawStop===''?-1:Number(rawStop)
+    if(start<0) start+=length
+    if(stop<0&&rawStop!=='') stop+=length
+    start=clamp(start,-1,length-1)
+    stop=clamp(stop,-1,length-1)
+  }
+  const selected=[]
+  for(let index=start;stride>0?index<stop:index>stop;index+=stride) selected.push(index)
+  return selected
+}
+
 function showSliceWalkthrough(lesson,item){
   const [label,value]=lesson.steps[item.key]
   const [time,space]=inferComplexity(lesson,item)
   const example=sliceWalkthroughs[item.key]
   const outputCards=lesson.cards?.[item.key]??[value]
+  const aliasesInput=/;\s*result\s*=\s*[a-zA-Z_]\w*/.test(example.lines[1]) &&
+    example.lines[1].match(/result\s*=\s*([a-zA-Z_]\w*)/)?.[1]===example.name
   const activeStage=example.activeLines?.[step]??step
   activeMemory={
-    primaryName:example.name,
-    secondary:step===1&&example.copy?example.copy:step===2
+    primaryName:aliasesInput&&step===2?`${example.name}, result`:example.name,
+    secondary:step===1&&example.copy?example.copy:step===2&&!aliasesInput
       ?{name:'result',cards:outputCards.map(card=>String(card).replace(/^['"]|['"]$/g,'')),fresh:true}
       :null
   }
-  drawListState(example.input,null)
+  const selected=step===1?selectedSliceIndices(example.lines,example.input.length):[]
+  const inputCards=aliasesInput&&step>0?outputCards.map(String):example.input
+  drawListState(inputCards,null,null,selected)
   $('result').hidden=true
   $('result').textContent=''
   showCode(example.lines,activeStage)
@@ -545,7 +579,9 @@ function showSliceWalkthrough(lesson,item){
   $('note').textContent=[
     `Input values for ${label.trim()}.`,
     `Apply ${label.trim()} to produce the result.`,
-    `The result is ${value}. Its time is ${time} and its extra space is ${space}.`
+    aliasesInput
+      ? `result refers to the same list as ${example.name}; there is one memory block. Its values are ${value}.`
+      : `The result is ${value}. Its time is ${time} and its extra space is ${space}.`
   ][step]
   $('cost').textContent=`Time ${time} · Extra space ${space}`
   showComplexity(time,space)
