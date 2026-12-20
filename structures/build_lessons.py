@@ -35,18 +35,51 @@ if not lessons or any(not lesson["steps"] for lesson in lessons):
 
 root = Path(__file__).resolve().parent
 guides = json.loads((root / "guides.json").read_text(encoding="utf-8"))
+space_complexities = {
+    "slices [start:stop:step]": ["O(k)", "O(k)"],
+    "tuple": ["O(1)", "O(1)"],
+    "dict": ["O(1)", "O(1)"],
+    "set": ["O(1)", "O(1)"],
+    "frozenset": ["O(n + m)", "O(min(n, m))"],
+    "sorted() vs list.sort()": ["O(n)", "O(n)"],
+    "copy vs deepcopy": ["O(n)", "O(N)"],
+    "range": ["O(n)", "O(1)"],
+    "str": ["O(n)", "O(n)"],
+    "bytes": ["O(n)", "O(n)"],
+    "bytearray (mutable, also supports bytes methods)": ["O(1)", "O(k)"],
+    "Counter": ["O(u)", "O(k)"],
+    "defaultdict": ["O(n)", "O(1)"],
+    "OrderedDict": ["O(1)", "O(1)"],
+    "deque": ["O(1)", "O(1)"],
+    "namedtuple": ["O(1)", "O(n)"],
+    "ChainMap": ["O(1)", "O(1)"],
+    "UserDict": ["O(1)", "O(k)"],
+    "UserList": ["O(1)", "O(k)"],
+    "UserString": ["O(n)", "O(n)"],
+    "itertools (iterators displayed using list(...))": ["O(k)", "O(k)"],
+    "ASCII and UTF-8": ["O(1)", "O(n)"],
+    "bool / None": ["O(1)", "O(1)"],
+    "int": ["O(1)", "O(1)"],
+    "float": ["O(1)", "O(1)"],
+    "Decimal": ["O(1)", "O(1)"],
+    "Fraction / complex": ["O(1)", "O(1)"],
+    "built-in numeric functions": ["O(1)", "O(1)"],
+}
 for lesson in lessons:
     if lesson["name"] == "list":
         continue  # List operations have their own movement animations.
     lesson["guides"] = []
-    for row in guides[lesson["name"]]:
+    complexities = space_complexities[lesson["name"]]
+    if len(complexities) != len(guides[lesson["name"]]):
+        raise ValueError(f"Space complexity count does not match {lesson['name']}")
+    for row, space in zip(guides[lesson["name"]], complexities):
         key, title, setup, operation, before, during, intro, action, summary, cost, *target = row
         if target:
             lines = [setup, operation, f"print({target[0]})"]
         else:
             lines = [setup, f"result = {operation}", "print(result)"]
         lesson["guides"].append({
-            "key": key, "title": title, "lines": lines, "cost": cost,
+            "key": key, "title": title, "lines": lines, "cost": cost, "space": space,
             "notes": [intro, action, summary],
             "frames": [before.split("|"), during.split("|")],
         })
