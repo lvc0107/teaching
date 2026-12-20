@@ -1,5 +1,7 @@
 """Collect the existing demos using their two display hooks."""
 import json
+import inspect
+import linecache
 from pathlib import Path
 from shutil import copyfile
 from unittest.mock import patch
@@ -10,7 +12,7 @@ lessons = []
 
 
 def title(name):
-    lessons.append({"name": name, "steps": [], "cards": []})
+    lessons.append({"name": name, "steps": [], "cards": [], "sources": []})
 
 
 def record(label, value):
@@ -23,6 +25,8 @@ def record(label, value):
         cards = []
     lessons[-1]["cards"].append(cards or [repr(value)])
     lessons[-1]["steps"].append([label, repr(value)])
+    frame = inspect.currentframe().f_back
+    lessons[-1]["sources"].append(linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip())
 
 
 with patch.object(structures, "title", title), patch.object(structures, "p", record):
