@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python · Data Structures</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#eeeef6;font:15px/1.55 system-ui;color-scheme:dark}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:18px 4%;border-bottom:1px solid #2c2d36}
+strong{font-size:18px;letter-spacing:-.6px}
+b{color:#b9a2ff}
+select,button{font:inherit;background:#1c1d26;border:1px solid #393945;border-radius:9px;padding:9px 15px;cursor:pointer}
+select{max-width:47%}
+button:hover,button[aria-pressed=true]{background:#302946;border-color:#9880ed;color:#d4c4ff}
+button:disabled{opacity:.38;cursor:default}
+main{width:min(1060px,92%);margin:5vh auto}
+small,output{font:12px monospace;color:#b5b5c8;letter-spacing:1px}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.045em;margin:5px 0 20px;line-height:1.15;overflow-wrap:anywhere}
+nav{justify-content:start;flex-wrap:wrap;margin-bottom:20px}
+nav button{font:14px monospace}
+article{border:1px solid #343541;border-radius:18px;overflow:hidden;background:#191a22}
+#stage{background:radial-gradient(#353541 1px,transparent 1px) center/19px 19px,#15161d;min-height:260px;display:grid;place-content:center;padding:24px;overflow-wrap:anywhere}
+#cells{display:flex;gap:clamp(6px,1.5vw,18px);justify-content:center}
+.cell{width:clamp(49px,15vw,92px);aspect-ratio:1;border:1px solid #9881f2;background:#31294b;color:#e3d9ff;box-shadow:0 5px #574984;border-radius:14px;display:grid;place-items:center;font:clamp(22px,4vw,36px) monospace;position:relative}
+.cell:after{content:attr(data-index);position:absolute;top:120%;font:14px monospace;color:#abaabd}
+.fresh{background:#19463f;border-color:#61e5bf;color:#94ffdf;box-shadow:0 5px #287664}
+.ghost{background:#191923;border:2px dashed #78738a;box-shadow:none;color:#aaa5bb}
+#details{display:grid;grid-template-columns:42% 1fr;border-top:1px solid #343541}
+section{padding:24px;min-width:0}
+section+section{border-left:1px solid #343541}
+code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.8 monospace;margin-top:10px}
+mark{display:block;color:white;background:#312b47;border-left:3px solid #beabff;padding-left:9px}
+i{color:#82e8ca;font-style:normal}
+p{margin:10px 0;color:#dbdbe6}
+footer{margin:20px 0;flex-wrap:wrap}
+#next{background:#bdaaff;color:#161225;font-weight:600}
+progress{accent-color:#bdaaff;width:100%;height:7px}
+[hidden]{display:none!important}
+@media(max-width:680px){#details{grid-template-columns:1fr}section{padding:16px}section+section{border:0;border-top:1px solid #343541}#stage{min-height:190px}button,select{padding:8px}main{margin:24px auto}nav{gap:6px}strong{font-size:15px}}
+</style>
+<header><strong><b>[ ]</b> Python · Data Structures</strong><select id="topics" aria-label="Topic"></select></header>
+<main>
+<small id="category">LOADING EXAMPLES…</small>
+<h1 id="heading"></h1>
+<nav aria-label="Operations"></nav>
+<article>
+<div id="stage"><div id="cells"></div><code id="result"></code></div>
+<div id="details">
+<section><small id="label"></small><code id="source"></code></section>
+<section aria-live="polite"><div class="row"><small id="phase"></small><output id="count"></output></div><p id="note"></p><small id="cost"></small></section>
+</div></article>
+<progress id="bar" aria-label="Progress"></progress>
+<footer><button id="prev">← Previous</button><button id="reset">↺ Restart</button><button id="next">Next →</button></footer>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id)
+const topics = $('topics'), nav = document.querySelector('nav')
+const lessons = await fetch('lessons.json').then(response => response.json())
+lessons.forEach(({name}, i) => topics.add(new Option(name, i)))
+
+// Each key points to a recorded Python example. The animation uses its actual output.
+const guides = [
+  [0,'O(1) amortized','Append 4 at the end. Its index equals the original length.','Existing items keep their indices. Python may need to copy the list when it runs out of capacity.'],
+  [1,'O(k)','Read both values from the argument. Each needs a new slot.','The list grows by k slots, one for each new value.'],
+  [2,'O(n)','Shift 3 to the right to make room at index 1.','Place 2 in the gap. Inserting near the start shifts more items.'],
+  [3,'O(1) amortized','Select the last item. By default, pop uses index −1.','No items need to move.'],
+  [5,'O(n)','Select the first item at index 0.','The remaining items shift one slot to the left.'],
+  [7,'O(n)','Select the item at index 1.','The value 3 shifts to index 1 to close the gap.']
+]
+const list = lessons.find(l => l.name === 'list')
+let step = 0, mode = 0
+function choose(index){
+  mode=index
+  step=0
+  render()
+}
+guides.forEach(([key],index)=>{
+  const button=document.createElement('button')
+  button.textContent=list.steps[key][0].split(' on ')[0]
+  button.onclick=()=>choose(index)
+  nav.append(button)
+})
+const all=document.createElement('button')
+all.textContent='All examples'
+all.onclick=()=>choose(-1)
+nav.append(all)
+
+function animateList(){
+  const [key,time,action,summary]=guides[mode]
+  const [label,value]=list.steps[key]
+  const [call,initial]=label.split(' on ')
+  const before=JSON.parse(initial)
+  const pop=call.startsWith('pop')
+  const after=JSON.parse(pop ? list.steps[key+1][1] : value)
+  const index=pop ? Number(call.slice(4,-1)||before.length-1) : mode===2 ? 1 : before.length
+  const values=step===2 ? after : [...before]
+  if(step===1 && !pop) values.splice(index,0,...Array(after.length-before.length).fill(null))
+  const old=new Map([...$('cells').children].map(el=>[el.textContent,el.getBoundingClientRect().left]))
+  $('cells').replaceChildren()
+  values.forEach((number,i)=>{
+    const cell=document.createElement('div')
+    cell.className='cell'
+    cell.dataset.index=i
+    cell.textContent=number ?? '+'
+    if(number===null) cell.classList.add('ghost')
+    else if(step===1 && pop && i===index || step===2 && !before.includes(number)) cell.classList.add('fresh')
+    $('cells').append(cell)
+  })
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const cell of $('cells').children){
+      const x=old.get(cell.textContent)
+      cell.animate([x===undefined ? {opacity:0,transform:'translateY(-32px)'} :
+        {transform:'translateX('+(x-cell.getBoundingClientRect().left)+'px)'},{transform:'none',opacity:1}],{duration:420,easing:'ease-out'})
+    }
+  }
+  $('source').replaceChildren()
+  const lines=['a = '+JSON.stringify(before).replaceAll(',',', '),(pop?'x = ':'')+'a.'+call,'print(a)']
+  lines.forEach((line,i)=>{
+    const row=document.createElement(i===step?'mark':'div')
+    for(const token of line.split(/(\d+|append|extend|insert|pop|print)/)){
+      const part=document.createElement(/^\d/.test(token)?'i':/^[a-z]{3,}$/.test(token)?'b':'span')
+      part.textContent=token
+      row.append(part)
+    }
+    $('source').append(row)
+  })
+  $('phase').textContent=['INITIAL STATE','OPERATION','RESULT'][step]
+  $('note').textContent=['The list contains '+before.length+' items. The indices below the values start at 0.',action,(pop?'pop returns '+value+' and stores it in x. ':'')+summary][step]
+  $('cost').textContent='Time '+time+' · Extra space O(1)'
+}
+function render(){
+  const lesson=lessons[topics.value]
+  const guided=lesson===list && mode>=0
+  const total=guided?3:lesson.steps.length
+  nav.hidden=lesson!==list
+  Array.from(nav.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===(mode<0?guides.length:mode)))
+  $('category').textContent=guided?'LAB  /  LISTS':'REFERENCE  /  PYTHON'
+  $('heading').textContent=guided?'list.'+nav.children[mode].textContent:lesson.name
+  $('cells').hidden=!guided
+  $('result').hidden=guided
+  $('label').textContent=guided?'PYTHON':'OPERATION'
+  if(guided) animateList()
+  else{
+    const [label,value]=lesson.steps[step]
+    $('source').textContent=label
+    $('result').textContent=value
+    $('phase').textContent='EXAMPLE'
+    $('note').textContent='The panel above shows the output recorded when Python ran this example.'
+    $('cost').textContent=''
+  }
+  $('count').textContent=(step+1)+' / '+total
+  $('bar').max=total
+  $('bar').value=step+1
+  $('prev').disabled=$('reset').disabled=step===0
+  $('next').disabled=step===total-1
+}
+topics.onchange=()=>choose(0)
+$('prev').onclick=()=>{step--;render()}
+$('next').onclick=()=>{step++;render()}
+$('reset').onclick=()=>choose(mode)
+render()
+</script>
+</html>
