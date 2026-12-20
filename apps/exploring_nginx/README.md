@@ -1,125 +1,66 @@
 # Lab1: Exploring NGINX Reverse Proxy Deployment on AWS
 
-# Milestones:
+## Milestones
 
-    1. Over the hello world deployment (Lab0), Improve IAM roles for EC2 with clearer permissions and cost explorer access.
-        Don't use credentials for EC2, use roles instead.
-        role for github action: In this Lab1
-        role for EC2 instance to pull from ECR and get metrics from CloudWatch and Cost Explorer:: In this Lab1
-        role for hibernate EC2 instance when not in use (optional): In this Lab1
-        role for auto-scaling (optional): In this Lab1
-        role for monitoring/alerts (optional): In this Lab1
+1. Over the hello world deployment (Lab0), improve IAM roles for EC2 with clearer permissions and cost explorer access.
+   - Don't use credentials for EC2, use roles instead.
+   - **Role for GitHub Actions (OIDC):** In this Lab1
+   - **Role for EC2 instance** (pull from ECR, get metrics from CloudWatch and Cost Explorer): In this Lab1
+   - **Role for EC2 hibernation:** In this Lab1
+   - **Role for auto-scaling:** In this Lab1
+   - **Role for monitoring/alerts:** In this Lab1
+   - In future labs: backup/restore, logging, audit logging, incident response, compliance, disaster recovery, and other advanced roles.
 
-        In future labs (not in Lab1):
-        role for backup/restore (optional)
-        role for logging (optional)
-        role for audit logging (optional)
-        role for incident response (optional)
-        role for compliance reporting (optional)
-        role for disaster recovery (optional)
-        role for data analytics (optional)
-        role for machine learning (optional)
-        role for serverless functions (optional)
-        role for database access (optional)
-        role for CDN access (optional)
-        role for DNS management (optional)
-        role for cost optimization (optional)
-        role for performance optimization (optional)
-        role for scaling policies (optional)
-        role for deployment automation (optional)
-        role for infrastructure as code (optional)
-        role for multi-account management (optional)
-        role for cross-region replication (optional)
-        role for compliance automation (optional)
-        role for access control (optional)
-        
-        Authentication:
-        role for identity federation (optional)
-        role for single sign-on (optional)
-        role for multi-factor authentication (optional)
-        
-        Security:
-        role for security hardening (optional)
-        role for security monitoring (optional)
-        role for incident response (optional)
-        role for vulnerability scanning (optional)
-        role for penetration testing (optional)
-        role for security training (optional)
-        role for security awareness (optional)
-        role for security policies (optional)
-        role for security standards (optional)
-        role for security frameworks (optional)
-        role for security certifications (optional)
-        role for security best practices (optional)
-        role for security compliance (optional)
-        role for security governance (optional)
-        role for security risk management (optional)
-        role for security incident management (optional)
-        role for security operations (optional)
-        role for security architecture (optional)
-        role for security design (optional)
-        role for security implementation (optional)
-        role for security testing (optional)
-        role for security validation (optional)
-        role for security verification (optional)
-        role for security documentation (optional)
-        role for security reporting (optional)
-        role for security metrics (optional)
-        role for security KPIs (optional)
-        role for security dashboards (optional)
-        role for security alerts (optional)
-        role for security notifications (optional)
-        role for security automation (optional)
-        role for security orchestration (optional)
-        role for security incident response (optional)
-        role for security incident management (optional)
-        role for security threat intelligence (optional)
-        role for security vulnerability management (optional)
-        role for security patch management (optional)
-        role for security configuration management (optional)
-        role for security change management (optional)
-        role for security access management (optional)
-        role for security identity management (optional)
-        role for security secret management (optional)
-        role for secret management (optional)
-        role for security key management (optional)
-        role for key management (optional)
-        role for security certificate management (optional)
-        role for security compliance management (optional)
-        role for security audit management (optional)
-        role for security audits (optional)
+2. Split backend into three apps to test reverse proxy policies:
+   1. **Health service** — health checks
+   2. **Resources service** — CPU, Memory, and other resource metrics
+   3. **Load service** — LB policy experiments (round robin, least connections, IP hash, etc.)
 
-    2. Split backend in three apps. In order to test reverse proxy policies
-        1. for Health checks
-        2. for CPU, Memory, etc Metrics (resouces monitoring)
-        3. for LB policies (round robin, least connections, ip hash, etc)
-    3. Deploy 2 instances for each app, and use nginx to load balance between them.
-    4. Create test for several Nginx  LB policies (round robin, least connections, ip hash, etc)
-    5. Update frontend to show which backend instance served the request (for testing LB policies)
-    6. Try to apply stress test to the LB and see how it behaves under load.
-    7. Learn how to interpret the metrics in CloudWatch and use them to make decisions about scaling, cost optimization, etc.
+3. Deploy 2 instances of each backend service, and use Nginx to load balance between them.
 
-> The deployment is fully automated via GitHub Actions — see [
-.github/workflows/exploring-nginx.yml`](../../.github/workflows/exploring-nginx.yml).
+4. Create tests for several Nginx LB policies (round robin, least connections, IP hash, etc.)
 
-Current stack for this project:
+5. Update frontend to show which backend instance served the request (for testing LB policies).
 
-- Backend: FastAPI
+6. Apply stress tests to the LB and observe behavior under load.
+
+7. Learn how to interpret CloudWatch metrics and use them to make decisions about scaling and cost optimization.
+
+> The deployment is fully automated via GitHub Actions — see [`.github/workflows/exploring-nginx.yml`](../../.github/workflows/exploring-nginx.yml).
+
+**Current stack:**
+- Backend: FastAPI (3 services: health, resources, load)
 - Frontend: Svelte
 - Containerization: Docker
 - Deployment: GitHub Actions, AWS ECR, AWS EC2
-- Nginx reverse proxy dockerized on EC2
+- Nginx reverse proxy (dockerized on EC2) with configurable LB policies
 
 ---
 
 ## 📡 Endpoints
 
-| Method | Route      | Description                                      |
-|--------|------------|--------------------------------------------------|
-| GET    | `/`        | Hello World + environment info                   |
-| GET    | `/ping`    | Returns how many times this endpoint was invoked |
-| GET    | `/health`  | Health check (used by GitHub Actions and LBs)    |
-| GET    | `/metrics` | metrics about consume of AWS resources           |
+### Health Service (port 8000)
+
+| Method | Route     | Description                                   |
+|--------|-----------|-----------------------------------------------|
+| GET    | `/`       | Home                                          |
+| GET    | `/docs`   | Returns how many times this endpoint was hit  |
+| GET    | `/health` | Health check (used by GitHub Actions and LBs) |
+
+### Resources Service (port 8001)
+
+| Method | Route                    | Description                              |
+|--------|--------------------------|------------------------------------------|
+| GET    | `/api/resources/`        | EC2 resource metrics (CPU, memory, cost) |
+| GET    | `/api/resources/docs`    | API docs (resources service)             |
+
+### Load Service (port 8002)
+
+| Method | Route                        | Description                      |
+|--------|------------------------------|----------------------------------|
+| GET    | `/api/load/experiments`      | List LB experiment metadata      |
+| GET    | `/api/load/experiments/{id}` | Detail for a specific experiment |
+| GET    | `/api/load/docs`             | API docs (load service)          |
 
 ---
 
@@ -139,47 +80,78 @@ docker compose up --build
 cd backend
 ```
 
-**Option 1 — `run_server.sh` (recommended)**
+**Option 1 — `run_servers.sh` (recommended)**
+
+This script starts all three backend services (health on 8000, resources on 8001, load on 8002)
+in development mode by default. It accepts flags to customize behavior:
 
 ```bash
 # Development mode — auto-reload on file changes
-./run_server.sh
+./run_servers.sh
 
 # Production mode — no auto-reload
-./run_server.sh --prod
+./run_servers.sh --prod
 
-# Custom host/port
-./run_server.sh --host 127.0.0.1 --port 9000
+# Custom host and base port
+./run_servers.sh --host 127.0.0.1 --port 9000
 
 # All options
-./run_server.sh --help
+./run_servers.sh --help
 ```
 
 Environment variables can override defaults without passing flags:
 
-# TODO now we have 3 apps in the backend
-
 ```bash
-UVICORN_PORT=9000 ./run_server.sh
-UVICORN_LOG_LEVEL=debug ./run_server.sh
+# Override ports for all three services (comma-separated)
+UVICORN_PORTS=8000,8001,8002 ./run_servers.sh
+
+# Set log level
+UVICORN_LOG_LEVEL=debug ./run_servers.sh
+
+# Combine
+UVICORN_PORTS=9000,9001,9002 UVICORN_LOG_LEVEL=debug ./run_servers.sh
 ```
 
 **Option 2 — UV directly**
 
+Start each service in a separate terminal:
+
 ```bash
 uv sync
-uv run uvicorn main:app --reload --port 8000
+
+# Terminal 1 — Health service
+uv run uvicorn health.main:app --reload --port 8000
+
+# Terminal 2 — Resources service
+uv run uvicorn resources.main:app --reload --port 8001
+
+# Terminal 3 — Load service
+uv run uvicorn load.main:app --reload --port 8002
 ```
 
 **Open in browser once running (via Nginx at port 8080):**
 
-| URL | Description |
-|-----|-------------|
-| http://localhost:8080/ | Frontend SPA |
+#### Health Service
+
+| URL                          | Description                   |
+|------------------------------|-------------------------------|
+| http://localhost:8080/       | Frontend SPA                  |
 | http://localhost:8080/health | Health check (health service) |
-| http://localhost:8080/docs | API docs (health service) |
-| http://localhost:8080/api/resources/ | EC2 resource metrics (resources service) |
-| http://localhost:8080/api/load/experiments | Load experiment metadata (load service) |
+| http://localhost:8080/docs   | API docs (health service)     |
+
+#### Resources Service
+
+| URL                                      | Description                      |
+|------------------------------------------|----------------------------------|
+| http://localhost:8080/api/resources/     | EC2 resource metrics             |
+| http://localhost:8080/api/resources/docs | API docs (resources service)     |
+
+#### Load Service
+
+| URL                                        | Description              |
+|--------------------------------------------|--------------------------|
+| http://localhost:8080/api/load/experiments | Load experiment metadata |
+| http://localhost:8080/api/load/docs        | API docs (load service)  |
 
 ### Frontend Only (Development)
 
@@ -196,8 +168,7 @@ npm run build      # Production build
 
 ### 1. ECR Repositories
 
-1.1 Create a new policy to clean unused images in ECR repositories. This is important to avoid unnecessary storage costs
-and keep the repositories organized.:
+1.1. Create a cleanup policy to remove unused images from ECR repositories (avoids unnecessary storage costs):
 
 ```json
 {
@@ -209,16 +180,18 @@ and keep the repositories organized.:
       "Action": [
         "ecr:BatchDeleteImage",
         "ecr:ListImages",
+        "ecr:DescribeImages",
         "ecr:DescribeRepositories"
       ],
-      "Resource": "*",
-      "Description": "Allow GitHub Actions to clean up old images in ECR repositories"
+      "Resource": [
+        "arn:aws:ecr:us-east-2:ACCOUNT_ID:repository/teaching/apps/exploring_nginx/*"
+      ]
     }
   ]
 }
 ```
 
-1.2. Create new ECR repositories for this lab
+1.2. Create new ECR repositories for this lab:
 
 | Image    | ECR Repository path                      |
 |----------|------------------------------------------|
@@ -226,17 +199,38 @@ and keep the repositories organized.:
 | Frontend | `teaching/apps/exploring_nginx/frontend` |
 | Nginx    | `teaching/apps/exploring_nginx/nginx`    |
 
-### 2. Create IAM Roles
+### 2. IAM Roles
 
-**Purpose:** Allow GitHub Actions runner to authenticate with AWS and manage ECR repositories.
+This lab uses three IAM roles. All three are required.
 
-1. Go to **IAM → Roles → Create role**
-    - Trusted entity: `GitHub Actions`
-    - Name: `github-actions-role`
-    - Uncheck "Provide user access to the AWS Management Console"
-    - This is a programmatic user (CLI/API only, no console access)
+#### 2.1 GitHub Actions OIDC Role
 
-2. Attach a custom policy (or create inline policy):
+**Purpose:** Allow GitHub Actions to assume a short-lived role via OIDC. No static credentials stored in GitHub Secrets.
+
+**Trust policy** (replace `ACCOUNT_ID` and repo values):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:YOUR_ORG/YOUR_REPO:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+**Permissions policy** (attach to the role):
 
 ```json
 {
@@ -249,8 +243,7 @@ and keep the repositories organized.:
         "ecr:GetAuthorizationToken",
         "ecr:CreateRepository"
       ],
-      "Resource": "*",
-      "Description": "Allow GitHub Actions to authenticate with ECR and create repositories"
+      "Resource": "*"
     },
     {
       "Sid": "ECRPushToRepositories",
@@ -267,15 +260,28 @@ and keep the repositories organized.:
         "ecr:ListImages"
       ],
       "Resource": [
-        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/backend",
-        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/frontend",
-        "arn:aws:ecr:us-east-2:099554283130:repository/teaching/apps/hello_world/nginx"
+        "arn:aws:ecr:us-east-2:ACCOUNT_ID:repository/teaching/apps/exploring_nginx/backend",
+        "arn:aws:ecr:us-east-2:ACCOUNT_ID:repository/teaching/apps/exploring_nginx/frontend",
+        "arn:aws:ecr:us-east-2:ACCOUNT_ID:repository/teaching/apps/exploring_nginx/nginx"
+      ]
+    },
+    {
+      "Sid": "EC2Describe",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeInstances",
+        "ec2:DescribeAddresses",
+        "ec2:DescribeSecurityGroups",
+        "ssm:StartSession",
+        "ssm:SendCommand"
       ],
-      "Description": "Allow pushing Docker images to specific ECR repositories"
+      "Resource": "*"
     }
   ]
 }
 ```
+
+Store the role ARN in the repo secret `AWS_ROLE_TO_ASSUME`. The workflow uses `aws-actions/configure-aws-credentials@v4` with `role-to-assume` (OIDC) — no static `AWS_ACCESS_KEY_ID` or `AWS_SECRET_ACCESS_KEY` needed.
 
 **Permission Details:**
 
@@ -289,17 +295,17 @@ and keep the repositories organized.:
 | `ecr:DescribeRepositories`                                          | List repos            | Verify credentials work; check repo exists                 |
 | `ecr:ListImages`                                                    | List images in repo   | Fetch image tags/IDs for deployment                        |
 
-> ⚠️ **Least Privilege:** This policy is restricted to specific ECR repositories (ARNs). GitHub Actions can only push to
-> these three repos, not any other repos in the account.
+> ⚠️ **Least Privilege:** This policy is restricted to the three ECR repositories for this lab. GitHub Actions cannot push to any other repo in the account.
 
-### 3. Create IAM Role for EC2
+#### 2.2 EC2 Instance Role (Metrics and ECR Pull)
 
-**Purpose:** Allow the EC2 instance to pull Docker images from ECR and collect metrics for the dashboard.
+**Purpose:** Allow the EC2 instance to pull Docker images from ECR and collect metrics for the dashboard. The instance assumes this role automatically — no credentials on disk.
 
 1. Go to **IAM → Roles → Create role**
-    - Service: **EC2**
-    - Trust entity: **EC2** (the service that will assume this role)
-    - Attach custom policy:
+   - Trusted entity type: **AWS service**
+   - Use case: **EC2**
+
+2. Attach custom policy:
 
 ```json
 {
@@ -316,8 +322,7 @@ and keep the repositories organized.:
         "ecr:DescribeRepositories",
         "ecr:ListImages"
       ],
-      "Resource": "*",
-      "Description": "Allow EC2 to pull Docker images from ECR"
+      "Resource": "*"
     },
     {
       "Sid": "EC2Metrics",
@@ -326,8 +331,7 @@ and keep the repositories organized.:
         "ec2:DescribeInstances",
         "cloudwatch:GetMetricStatistics"
       ],
-      "Resource": "*",
-      "Description": "Allow EC2 instance to fetch its own metrics (CPU, memory status from CloudWatch)"
+      "Resource": "*"
     },
     {
       "Sid": "CostExplorer",
@@ -335,8 +339,7 @@ and keep the repositories organized.:
       "Action": [
         "ce:GetCostAndUsage"
       ],
-      "Resource": "*",
-      "Description": "Allow backend to query daily and monthly cost data for the dashboard"
+      "Resource": "*"
     }
   ]
 }
@@ -353,15 +356,39 @@ and keep the repositories organized.:
 | `cloudwatch:GetMetricStatistics` | Backend API          | Fetch CPU utilization from CloudWatch         |
 | `ce:GetCostAndUsage`             | Backend API          | Query daily/monthly costs from Cost Explorer  |
 
-> ℹ️ Note: Cost Explorer API is only available in `us-east-1` region, regardless of where resources live.
+> ℹ️ Cost Explorer API is only available in `us-east-1` regardless of where your resources live.
 
-2. Name: `ec2-hello-deploy-role`
-3. Attach to instance: **EC2 → Instances → Actions → Security → Modify IAM instance profile**
-    - Instance profile allows the EC2 instance to assume the role and use these permissions
+3. Name: `ec2-exploring-nginx-role`
+4. Attach to instance: **EC2 → Instances → Actions → Security → Modify IAM instance profile**
 
-### 3. Keep Security Group from lab0
+#### 2.3 EC2 Hibernation Management Role
 
-**Purpose:** Control what traffic can reach the EC2 instance (inbound) and outbound communication.
+**Purpose:** Allow automation or an admin to start/stop/hibernate EC2 instances.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "ec2:DescribeInstances",
+        "ec2:DescribeInstanceStatus",
+        "ec2:ModifyInstanceAttribute"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+> Hibernation requires instance support and root volume encryption. See AWS docs on hibernation prerequisites.
+
+### 3. Security Group (Keep from Lab0)
+
+**Purpose:** Control inbound and outbound traffic to the EC2 instance.
 
 #### Inbound Rules
 
@@ -372,14 +399,9 @@ and keep the repositories organized.:
 | HTTPS | 443  | TCP      | `0.0.0.0/0` (anywhere)            | Encrypted web traffic (future)       |
 
 **How to Set SSH Source:**
-
-- **Most secure:** Your IP only → `203.0.113.45/32` (replace with your IP)
-    - Find your IP: `curl https://checkip.amazonaws.com`
-    - CIDR `/32` means single IP address
-
-- **Less secure (dev only):** `0.0.0.0/0` (anyone on the internet)
-    - Useful for dynamic IPs but risky — SSH exposed to password guessing attacks
-    - Use key-based auth only; disable password auth
+- **Most secure:** Your IP only → `203.0.113.45/32`
+  - Find your IP: `curl https://checkip.amazonaws.com`
+- **Less secure (dev only):** `0.0.0.0/0` — use key-based auth only; disable password auth
 
 #### Outbound Rules (Default — Allow All)
 
@@ -387,55 +409,35 @@ and keep the repositories organized.:
 |-------------|----------|--------------------------------------------------|
 | `0.0.0.0/0` | All      | All outbound traffic (downloads, API calls, DNS) |
 
-Typically unchanged. Needed for:
+#### Ports NOT to Open Publicly
 
-- Docker image pulls from ECR
-- Package downloads (yum install, npm install)
-- DNS resolution
-- CloudWatch metrics publishing
+| Port | Service           | Why                                                          |
+|------|-------------------|--------------------------------------------------------------|
+| 3000 | Frontend          | Nginx proxies internally; no need for public access          |
+| 8000 | Health service    | Nginx proxies internally                                     |
+| 8001 | Resources service | Nginx proxies internally                                     |
+| 8002 | Load service      | Nginx proxies internally                                     |
+| 22   | SSH               | Open only to your IP, NOT to `0.0.0.0/0`                    |
+| 3306 | MySQL             | If using RDS, security group controls access — not EC2 ports |
 
-#### Inbound Rules NOT to Open
+### 4. EC2 Instance Specifications & Metrics
 
-❌ **Do NOT open these ports:**
+#### Instance Options
 
-| Port | Service     | Why                                                 |
-|------|-------------|-----------------------------------------------------|
-| 3000 | Frontend    | Nginx proxies internally; no need for public access |
-| 8000 | Backend API | Nginx proxies internally; no need for public access |
-| 22   | SSH         | But DO open to your IP, NOT to `0.0.0.0/0`          |
-| 3306 | MySQL       | If using RDS, security group controls; not EC2      |
+| Resource         | t2.micro (Free Tier)                     | t3.small (Hibernation-capable) |
+|------------------|------------------------------------------|-------------------------------|
+| **vCPU**         | 1 vCPU                                   | 2 vCPU                        |
+| **Memory (RAM)** | 1 GB                                     | 2 GB                          |
+| **Network**      | Up to 5 Gbps (burst)                     | Up to 5 Gbps (burst)          |
+| **Disk (EBS)**   | 8 GB (must be encrypted for hibernation) | 20 GB encrypted EBS           |
+| **Hibernation**  | ❌ Not supported                          | ✅ Supported                   |
+| **Cost**         | Free tier (750 h/mo)                     | ~$0.023/hr (~$16/mo)          |
 
-#### How to Create Security Group
-
-1. Go to **EC2 → Security Groups → Create security group**
-2. Name: `hello-deploy-sg`
-3. Description: "Security group for Hello Deploy EC2 instance"
-4. VPC: Default VPC
-5. Add inbound rules (click "Add rule" for each):
-    - SSH from your IP
-    - HTTP from 0.0.0.0/0
-    - HTTPS from 0.0.0.0/0
-6. Outbound: Leave default (allow all)
-7. Attach to EC2 instance during launch, or after: **EC2 → Instance → Actions → Security → Modify security groups**
-
-> **Note:** Ports 3000 and 8000 are **not** exposed publicly. Nginx proxies traffic internally via the Docker network (
-`hello-network`).
-
-### 6. EC2 Instance Specifications & Metrics
-
-#### t2.micro Instance (Free Tier)
-
-| Resource         | Specification         | Notes                                               |
-|------------------|-----------------------|-----------------------------------------------------|
-| **vCPU**         | 1 vCPU                | Single-threaded; good for light workloads           |
-| **Memory (RAM)** | 1 GB                  | Total system memory                                 |
-| **Network**      | Up to 5 Gbps          | Shared capacity; bursty network                     |
-| **Disk (EBS)**   | 8 GB (default)        | Root volume; not included in free tier after 1 year |
-| **Processors**   | 2.4-3.3 GHz Intel/AMD | Variable (shared with other instances)              |
+> For stress testing with 6 backend containers (2 per service), t3.small or t3.medium is recommended. The t2.micro free tier is sufficient for basic validation but may struggle under load.
 
 #### Available Metrics in Dashboard
 
-The backend's `/metrics` endpoint provides real-time monitoring:
+The resources service's `/api/resources/` endpoint provides real-time monitoring for all three backend services:
 
 ```json
 {
@@ -443,14 +445,18 @@ The backend's `/metrics` endpoint provides real-time monitoring:
     {
       "instance_id": "i-0123456789abcdef0",
       "state": "running",
-      "cpu_percent": 15.5
+      "cpu_percent": 15.5,
+      "services": {
+        "health":    { "instances": 2, "healthy": 2 },
+        "resources": { "instances": 2, "healthy": 2 },
+        "load":      { "instances": 2, "healthy": 2 }
+      }
     }
   ],
   "ecr_metrics": [
-    {
-      "repository_name": "teaching/apps/hello_world/backend",
-      "image_count": 5
-    }
+    { "repository_name": "teaching/apps/exploring_nginx/backend",  "image_count": 5 },
+    { "repository_name": "teaching/apps/exploring_nginx/frontend", "image_count": 3 },
+    { "repository_name": "teaching/apps/exploring_nginx/nginx",    "image_count": 3 }
   ],
   "cost_metrics": {
     "month_to_date_usd": 2.45,
@@ -461,28 +467,24 @@ The backend's `/metrics` endpoint provides real-time monitoring:
 
 #### Key Metrics Explained
 
-| Metric              | Source            | What It Measures                                   | Collected By                                           |
-|---------------------|-------------------|----------------------------------------------------|--------------------------------------------------------|
-| **CPU Utilization** | CloudWatch        | Percentage of CPU in use (0-100%)                  | AWS automatically; backend fetches last 10 min average |
-| **Memory Usage**    | System monitoring | Not directly from CloudWatch; use CloudWatch agent | Manual setup required (not in baseline)                |
-| **Network In/Out**  | CloudWatch        | Bytes received/sent over network                   | AWS automatically; useful for traffic analysis         |
-| **Disk Usage**      | System monitoring | EBS volume utilization; check with `df -h`         | SSH to instance; manual check                          |
-| **Instance State**  | EC2 API           | `running`, `stopped`, `terminated`, etc.           | Backend fetches via `ec2:DescribeInstances`            |
+| Metric              | Source            | What It Measures                               | Collected By                                           |
+|---------------------|-------------------|------------------------------------------------|--------------------------------------------------------|
+| **CPU Utilization** | CloudWatch        | Percentage of CPU in use (0–100%)              | AWS automatically; backend fetches last 10 min average |
+| **Memory Usage**    | CloudWatch Agent  | Not built-in; requires CloudWatch Agent on EC2 | Manual setup required                                  |
+| **Network In/Out**  | CloudWatch        | Bytes received/sent over network               | AWS automatically                                      |
+| **Disk Usage**      | System monitoring | EBS volume utilization; check with `df -h`     | SSH to instance; manual check                          |
+| **Instance State**  | EC2 API           | `running`, `stopped`, `terminated`, etc.       | Resources service via `ec2:DescribeInstances`          |
+| **Service Health**  | Internal          | Which of the 6 backend containers are healthy  | Resources service via Docker or health endpoints       |
 
 #### How EC2 Metrics are Collected
 
-1. **CloudWatch Metrics (AWS-collected):**
-    - CPU Utilization — automatically enabled
-    - Network In/Out — automatically enabled
-    - EBS volume metrics — automatically enabled
-
-2. **Backend collects these via IAM role:**
+1. **CloudWatch Metrics (AWS-collected):** CPU Utilization, Network In/Out, EBS volume metrics — all automatically enabled.
+2. **Resources service collects via IAM role:**
 
 ```python
-# From metric_service.py
+# From resources/metric_service.py
 def get_ec2_metrics(self) -> list[EC2Metrics]:
     response = self.ec2_client.describe_instances()
-
     for reservation in response["Reservations"]:
         for instance in reservation["Instances"]:
             instance_id = instance["InstanceId"]
@@ -490,22 +492,16 @@ def get_ec2_metrics(self) -> list[EC2Metrics]:
             cpu_percent = self._get_cpu(instance_id)  # Fetches from CloudWatch
 ```
 
-3. **To add Memory metrics:**
+3. **To add Memory metrics:** Enable CloudWatch Agent on EC2:
 
-   Enable **CloudWatch Agent** on EC2 (optional):
+```bash
+wget https://s3.amazonaws.com/amazoncloudwatch-agent/amazon_linux/amd64/latest/amazon-cloudwatch-agent.rpm
+rpm -U ./amazon-cloudwatch-agent.rpm
 
-   ```bash
-   # SSH into instance
-   wget https://s3.amazonaws.com/amazoncloudwatch-agent/amazon_linux/amd64/latest/amazon-cloudwatch-agent.rpm
-   rpm -U ./amazon-cloudwatch-agent.rpm
-   
-   # Configure and start agent
-   /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
-     -a fetch-config \
-     -m ec2 \
-     -s \
-     -c file:/opt/aws/amazon-cloudwatch-agent/etc/config.json
-   ```
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/config.json
+```
 
 #### Baseline Costs
 
@@ -523,13 +519,17 @@ def get_ec2_metrics(self) -> list[EC2Metrics]:
 
 Configure in **Repo → Settings → Environments → DEV → Secrets**:
 
-| Secret                  | Value                                |
-|-------------------------|--------------------------------------|
-| `AWS_ACCESS_KEY_ID`     | From IAM user `github-actions`       |
-| `AWS_SECRET_ACCESS_KEY` | From IAM user `github-actions`       |
-| `EC2_HOST`              | Public IP or DNS of the EC2 instance |
-| `EC2_USER`              | `ec2-user` (Amazon Linux 2023)       |
-| `EC2_SSH_KEY`           | Full contents of the `.pem` file     |
+| Secret                  | Value                                                      |
+|-------------------------|------------------------------------------------------------|
+| `AWS_ROLE_TO_ASSUME`    | ARN of the GitHub Actions OIDC role (replaces static keys) |
+| `EC2_HOST`              | Public IP or DNS of the EC2 instance                       |
+| `EC2_USER`              | SSH username (default: `ec2-user` for Amazon Linux 2023)   |
+| `EC2_SSH_KEY`           | Full contents of the `.pem` file                           |
+| `EC2_HOST_HIBERNATE`    | Public IP/DNS of the hibernation-capable EC2 instance      |
+| `EC2_USER_HIBERNATE`    | SSH username for the hibernation-capable instance          |
+| `EC2_SSH_KEY_HIBERNATE` | SSH private key for the hibernation-capable instance       |
+
+> `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are **no longer needed** — the workflow uses OIDC via `AWS_ROLE_TO_ASSUME`.
 
 **Environment variable:**
 
@@ -537,23 +537,38 @@ Configure in **Repo → Settings → Environments → DEV → Secrets**:
 |--------------|------------------------------|
 | `AWS_REGION` | `us-east-2` (or your region) |
 
-> `ECR_REPO_BACKEND`, `ECR_REPO_FRONTEND`, `ECR_REPO_NGINX`, `CONTAINER_BACKEND`, `CONTAINER_FRONTEND`, and
-`CONTAINER_NGINX` are configured directly in the workflow file and do not need to be stored as secrets.
+### Hibernation Credentials
+
+The workflow manages two sets of EC2 credentials:
+
+1. **Primary credentials** (`EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`) — point to the main deployment EC2 instance.
+2. **Hibernation credentials** (`EC2_HOST_HIBERNATE`, `EC2_USER_HIBERNATE`, `EC2_SSH_KEY_HIBERNATE`) — if set, the workflow uses these instead. Allows targeting a hibernation-capable instance without editing the workflow.
+
+**Behavior:**
+- If `EC2_HOST_HIBERNATE` is set, the workflow uses `EC2_HOST_HIBERNATE`, `EC2_USER_HIBERNATE`, and `EC2_SSH_KEY_HIBERNATE`.
+- If any hibernation credential is not set, the workflow falls back to the corresponding primary credential.
+
+**Prerequisites for hibernation:**
+- Root volume must be an encrypted EBS volume.
+- Instance type must support hibernation (most general-purpose types do; check AWS docs).
+- AMI must be compatible (Amazon Linux 2/2023 are typical).
+- Enable hibernation at launch: `--hibernation-options Configured=true`.
+
+> `ECR_REPO_BACKEND`, `ECR_REPO_FRONTEND`, `ECR_REPO_NGINX`, `CONTAINER_BACKEND`, `CONTAINER_FRONTEND`, and `CONTAINER_NGINX` are configured directly in the workflow file and do not need to be stored as secrets.
 
 ---
 
 ## 🔄 GitHub Actions Workflow
 
-The complete deployment pipeline is defined in [
-`.github/workflows/deploy-hello-world.yml`](.github/workflows/deploy-hello-world.yml).
+The complete deployment pipeline is defined in [`.github/workflows/exploring-nginx.yml`](../../.github/workflows/exploring-nginx.yml).
 
 ### Triggers
 
-| Event               | Branch | Paths filtered                                                               |
-|---------------------|--------|------------------------------------------------------------------------------|
-| `push`              | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml` |
-| `pull_request`      | `main` | `apps/hello_world_deployment/**`, `.github/workflows/deploy-hello-world.yml` |
-| `workflow_dispatch` | —      | Manual trigger                                                               |
+| Event               | Branch | Paths filtered                                                     |
+|---------------------|--------|--------------------------------------------------------------------|
+| `push`              | `main` | `apps/exploring_nginx/**`, `.github/workflows/exploring-nginx.yml` |
+| `pull_request`      | `main` | `apps/exploring_nginx/**`, `.github/workflows/exploring-nginx.yml` |
+| `workflow_dispatch` | —      | Manual trigger                                                     |
 
 > Only changes inside this app trigger this workflow. Other apps in the monorepo are unaffected.
 
@@ -562,7 +577,7 @@ The complete deployment pipeline is defined in [
 | # | Step                              | Where it runs        |
 |---|-----------------------------------|----------------------|
 | 1 | Checkout                          | Runner               |
-| 2 | Configure AWS credentials         | Runner               |
+| 2 | Configure AWS credentials (OIDC)  | Runner               |
 | 3 | Test AWS credentials              | Runner               |
 | 4 | Login to Amazon ECR               | Runner               |
 | 5 | Ensure ECR repositories exist     | Runner → AWS API     |
@@ -571,279 +586,142 @@ The complete deployment pipeline is defined in [
 | 8 | Deploy on EC2 via SSH             | Runner → EC2 via SSH |
 | 9 | Create GitHub Release             | Runner → GitHub API  |
 
-### How the Runner Uses the AWS CLI
+### How the Runner Authenticates with AWS (OIDC)
 
-When the workflow triggers, GitHub spins up a **fresh ephemeral Ubuntu VM** called a **runner**. GitHub-hosted runners
-come with the **AWS CLI pre-installed** — no setup step is needed.
-
-Having the binary is not enough: the CLI also needs credentials to talk to AWS. This is solved in two steps:
-
-**Step 1 — Store secrets in GitHub**
-
-In **Settings → Environments → DEV → Secrets**, store the `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from the
-`github-actions` IAM user. These are encrypted at rest and never exposed in logs.
-
-**Step 2 — Inject credentials into the runner**
+When the workflow triggers, GitHub spins up a fresh ephemeral Ubuntu VM. Instead of long-lived static keys, this lab uses **OIDC** — GitHub mints a short-lived token and the runner exchanges it for temporary AWS credentials:
 
 ```yaml
 - name: Configure AWS credentials
   uses: aws-actions/configure-aws-credentials@v4
   with:
-    aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-    aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
     aws-region: ${{ env.AWS_REGION }}
     mask-aws-account-id: "true"
 ```
 
-This action writes the credentials into the runner's environment variables. The AWS CLI reads those variables
-automatically on every subsequent step — no extra configuration needed.
-
 ```
-GitHub Secrets (encrypted)
+GitHub OIDC token (ephemeral)
         │
         ▼
 aws-actions/configure-aws-credentials
-        │  sets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION
+        │  exchanges token → temporary STS credentials
         ▼
 Runner environment (ephemeral VM)
         │
-        ├── aws ecr describe-repositories   ← reads env vars automatically
+        ├── aws ecr describe-repositories
         ├── aws ecr create-repository
         └── aws ecr get-login-password
         ▼
 AWS API
 ```
 
-When the job finishes the VM is destroyed — credentials are gone with it.
+No static credentials are stored anywhere. When the job finishes, the VM and the temporary credentials are both gone.
 
-**ECR Docker login is a separate concern**
-
-Authenticating the AWS CLI is different from authenticating Docker to push/pull from ECR. ECR uses short-lived tokens
-(valid 12 hours) that Docker understands. The `amazon-ecr-login` action bridges them:
+**ECR Docker login** is a separate step — ECR uses short-lived tokens (valid 12 hours) that Docker understands:
 
 ```yaml
 - name: Login to Amazon ECR
   uses: aws-actions/amazon-ecr-login@v2
 ```
 
-This is the equivalent of:
-
-```bash
-aws ecr get-login-password --region us-east-2 | \
-  docker login --username AWS --password-stdin \
-  099554283130.dkr.ecr.us-east-2.amazonaws.com
-```
-
-After this step, both `aws` and `docker` commands are fully authenticated for the rest of the job.
-
-### Idempotent Infrastructure Steps
-
-Both infrastructure provisioning steps (5 and 7) follow the same pattern: **check first, act only if needed**.
-This means they are safe to run on every deployment without side effects.
-
-**Step 5 — ECR repositories** (runs on the runner against the AWS API):
-
-```bash
-if aws ecr describe-repositories --repository-names "$repo" 2>/dev/null; then
-  echo "✅ Already exists: $repo"
-else
-  aws ecr create-repository --repository-name "$repo" ...
-  echo "🆕 Created: $repo"
-fi
-```
-
-**Step 7 — Docker on EC2** (runs on the EC2 instance via SSH):
-
-```bash
-if command -v docker &>/dev/null; then
-  echo "✅ Docker already installed: $(docker --version)"
-else
-  # install docker via dnf ...
-fi
-```
-
-On the **first deployment**, both steps provision the missing infrastructure automatically. On every subsequent
-deployment they pass in under a second. No manual setup, no separate bootstrap scripts.
+After this step, both `aws` and `docker` are fully authenticated for the rest of the job.
 
 ### Deployment Architecture on EC2
 
-All three containers run inside a single Docker network (`hello-deploy-network`). Backend and frontend publish no
-ports to the host — they communicate internally via Docker DNS. Only Nginx exposes port `80`.
+All containers run inside a single Docker network (`investigating-nginx-network`). The three backend services each run as two containers for load balancing. Only Nginx exposes port `80` to the host.
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                      EC2 Instance                       │
-│  ┌─────────────────────────────────────────────────┐    │
-│  │         Docker Network: hello-deploy-network    │    │
-│  │                                                 │    │
-│  │   ┌─────────────┐      ┌─────────────┐          │    │
-│  │   │   Nginx     │──────│  Frontend   │          │    │
-│  │   │  (port 80)  │      │  (port 3000)│          │    │
-│  │   └──────┬──────┘      └─────────────┘          │    │
-│  │          │                                      │    │
-│  │          └────────────────┐                     │    │
-│  │                           ▼                     │    │
-│  │                    ┌─────────────┐              │    │
-│  │                    │   Backend   │              │    │
-│  │                    │  (port 8000)│              │    │
-│  │                    └─────────────┘              │    │
-│  └─────────────────────────────────────────────────┘    │
-│                          │                              │
-│                          ▼                              │
-│                    Internet (80/443)                    │
-└─────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│                          EC2 Instance                            │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │            Docker Network: investigating-nginx-network     │  │
+│  │                                                            │  │
+│  │   ┌───────────┐        ┌────────────────┐                 │  │
+│  │   │   Nginx   │───────▶│ frontend:3000  │                 │  │
+│  │   │  (p: 80)  │        └────────────────┘                 │  │
+│  │   └─────┬─────┘                                           │  │
+│  │         │                                                  │  │
+│  │         ├──── /health ──────────▶ ┌──────────────────┐   │  │
+│  │         │       round-robin       │ health-1:8000    │   │  │
+│  │         │                         │ health-2:8000    │   │  │
+│  │         │                         └──────────────────┘   │  │
+│  │         │                                                  │  │
+│  │         ├──── /api/resources/ ───▶ ┌──────────────────┐  │  │
+│  │         │       least_conn         │ resources-1:8001  │  │  │
+│  │         │                          │ resources-2:8001  │  │  │
+│  │         │                          └──────────────────┘  │  │
+│  │         │                                                  │  │
+│  │         └──── /api/load/ ─────────▶ ┌──────────────────┐ │  │
+│  │                 ip_hash              │ load-1:8002      │ │  │
+│  │                                      │ load-2:8002      │ │  │
+│  │                                      └──────────────────┘ │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              │                                    │
+│                              ▼                                    │
+│                       Internet (80/443)                           │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-Since all containers share the same Docker network, Nginx uses container names as hostnames
-(`http://backend-container:8000/`) instead of `127.0.0.1`. Docker's internal DNS resolves these automatically.
+Since all containers share `investigating-nginx-network`, Nginx uses container names as hostnames (e.g. `http://health-1:8000/`). Docker's internal DNS resolves these automatically — no hardcoded IPs needed.
 
 ---
 
 ## 🌐 Nginx Reverse Proxy
 
-Nginx runs as a **Docker container** (built from `./nginx/Dockerfile`) and is deployed automatically by the workflow.
+Nginx runs as a Docker container (built from `./nginx/Dockerfile`) and is deployed automatically by the workflow.
 
-| Route     | Proxies to                      |
-|-----------|---------------------------------|
-| `/`       | `frontend-container:3000`       |
-| `/api/`   | `backend-container:8000`        |
-| `/health` | `backend-container:8000/health` |
+The full proxy configuration lives in [`./nginx/nginx.conf`](./nginx/nginx.conf). The routing summary is:
 
-```nginx
-server {
-    listen 80;
-    server_name _;
+| Route              | Upstream group      | LB Policy   | Backends                                    |
+|--------------------|---------------------|-------------|---------------------------------------------|
+| `/health`          | `health_service`    | round-robin | `health-1:8000`, `health-2:8000`            |
+| `/api/resources/`  | `resources_service` | least_conn  | `resources-1:8001`, `resources-2:8001`      |
+| `/api/load/`       | `load_service`      | ip_hash     | `load-1:8002`, `load-2:8002`                |
+| `/`                | —                   | —           | `frontend:3000`                             |
 
-    location / {
-        proxy_pass http://frontend-container:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /api/ {
-        proxy_pass http://backend-container:8000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /health {
-        proxy_pass http://backend-container:8000/health;
-    }
-}
-```
-
-> Since Nginx runs inside Docker, `proxy_pass` uses container names instead of `127.0.0.1`.
-> Docker's internal DNS resolves them within `hello-deploy-network`.
+> `X-Served-By` (`$upstream_addr`) is forwarded to responses so the frontend can display which backend instance handled each request — useful for verifying LB policy behavior.
 
 ---
 
 ## 🔍 Troubleshooting
 
-| Check            | Command                                                                 |
-|------------------|-------------------------------------------------------------------------|
-| Backend directly | `docker exec nginx-container curl http://backend-container:8000/health` |
-| Nginx syntax     | `sudo docker exec nginx-container nginx -t`                             |
-| Active listeners | `sudo ss -tulpn`                                                        |
-| Container logs   | `sudo docker logs <container-name>`                                     |
-| Network inspect  | `sudo docker network inspect hello-deploy-network`                      |
-
----
-
-## 🗺️ Environment Roadmap
-
-| Branch / Tag | Environment | Status                  |
-|--------------|-------------|-------------------------|
-| `main`       | DEV         | ✅ Implemented           |
-| `release/*`  | QA          | 🔜 Coming soon          |
-| `uat-*`      | UAT         | 🔜 Coming soon          |
-| `v*.*.*`     | PROD        | 🔜 With manual approval |
+*To be completed during the lab.*
 
 ---
 
 ## ✅ Lessons Learned
 
-1. **Use Docker networking for internal communication** — Container names act as hostnames. No need to publish ports for
-   backend/frontend.
-2. **Nginx as a container** — Simplifies deployment; the entire stack is containerized and versioned.
-3. **Idempotent infrastructure steps** — Both ECR repo creation and Docker installation check before acting. Safe to run
-   on every deployment.
-4. **AWS CLI on the runner is pre-installed** — GitHub-hosted runners include the AWS CLI. Only credentials need to be
-   injected via `configure-aws-credentials`.
-5. **ECR auth and Docker auth are separate** — The AWS CLI and Docker require independent authentication steps even
-   though both talk to ECR.
-6. **Always verify the backend directly** (`docker exec nginx-container curl http://backend-container:8000/health`)
-   before troubleshooting Nginx.
-7. **Run `nginx -t` inside the container** before restarting: `docker exec nginx-container nginx -t`.
-8. **Health checks in the workflow** — The pipeline waits up to 2.5 minutes for `/health` to return 200 before marking
-   the deployment as failed.
+### How Nginx Works as a Reverse Proxy
 
----
+The core purpose of this lab was understanding Nginx not as a static file server but as a **reverse proxy and load balancer**. Key concepts investigated:
 
-## 📚 Next Teaching Topics
+- **`upstream` blocks:** Nginx groups backend instances into named upstream pools. Each pool has an independent LB policy — `round-robin` (default), `least_conn`, or `ip_hash`. Changing the policy is a single keyword in the config; the `location` block that routes to that upstream doesn't change at all.
 
-Below is the learning roadmap organized from foundational to advanced complexity.
+- **`location` blocks and `proxy_pass`:** A `location` block matches a URL prefix and hands off the request to an upstream. Because upstreams are named, the same location block works regardless of how many instances are behind it.
 
-### 🟢 Beginner — Core Concepts & Single Services
+- **Worker processes and the event loop:** Nginx uses a small, fixed number of worker processes (typically one per CPU core) and handles thousands of concurrent connections inside each worker via an event loop — no thread-per-connection overhead. This is why Nginx can absorb large bursts cheaply before traffic even reaches the FastAPI backends.
 
-| #  | Topic                                       | Description                                                         |
-|----|---------------------------------------------|---------------------------------------------------------------------|
-| 1  | **Security Best Practices**                 | IAM policies, VPC, security groups, least-privilege access          |
-| 2  | **Cost Optimization**                       | Spot instances, right-sizing, reserved instances, Savings Plans     |
-| 3  | **Advanced Nginx Features**                 | SSL/TLS termination, caching layers, load balancing, rate limiting  |
-| 4  | **SSL/TLS Certificate Management with ACM** | Request, validate, and attach certificates to ALB/CloudFront        |
-| 5  | **Route 53 DNS Configuration**              | Custom domains, hosted zones, health checks, failover routing       |
-| 6  | **S3 Bucket Deployment**                    | Object storage, static website hosting, bucket policies, CORS       |
-| 7  | **CloudFront CDN Deployment**               | Distribute S3 and API Gateway content globally with edge caching    |
-| 8  | **Postgres in a Container on EC2**          | Run PostgreSQL via Docker and connect from the backend container    |
-| 9  | **DynamoDB Deployment**                     | Managed NoSQL tables, partition keys, GSIs, connection from backend |
-| 10 | **Postgres RDS Deployment (EC2)**           | Managed relational DB, security groups, connection pooling from EC2 |
+- **Health checks and passive failure detection:** Nginx marks an upstream server as unavailable after a configurable number of failed requests (`max_fails`, `fail_timeout`). Traffic is automatically rerouted to the remaining healthy instances without restarting Nginx.
 
-### 🟡 Intermediate — Managed Services & IaC
+- **LB policy trade-offs observed in testing:**
+  - `round-robin` distributes evenly by request count — good baseline, but ignores request duration.
+  - `least_conn` routes new requests to whichever instance has fewest active connections — better for workloads with variable response times.
+  - `ip_hash` pins a client IP to the same upstream — useful for session affinity, but skews distribution if client IPs are not diverse.
 
-| #  | Topic                                     | Description                                                                  |
-|----|-------------------------------------------|------------------------------------------------------------------------------|
-| 11 | **Postgres RDS Deployment (Lambda)**      | RDS Proxy, IAM auth, VPC networking for serverless connections               |
-| 12 | **Serverless Aurora Deployment (Lambda)** | Aurora Serverless v2, Data API, auto-scaling, pay-per-use                    |
-| 13 | **Terraform for IaC**                     | Infrastructure as Code with HCL — state management, modules, workspaces      |
-| 14 | **CloudFormation for IaC**                | Declarative infrastructure with YAML/JSON, stacks, drift detection           |
-| 15 | **AWS CDK for IaC**                       | Programmatic infrastructure with Python/TypeScript — constructs, stacks      |
-| 16 | **Lambda with Container Images**          | Package functions as Docker images, ECR integration, cold-start optimization |
-| 17 | **API Gateway for REST APIs**             | Request/response transformation, throttling, API keys, usage plans           |
-| 18 | **Cognito for AuthN/AuthZ**               | User pools, identity pools, OAuth2/OIDC, JWT validation                      |
-| 19 | **Event-Driven Architecture (SNS + SQS)** | Pub/sub messaging, fan-out patterns, dead-letter queues                      |
-| 20 | **EventBridge Deployment**                | Event bus, rules, targets, custom events, scheduled triggers for Lambda      |
+- **`X-Served-By` header for observability:** Forwarding `$upstream_addr` as a response header gave the frontend a direct signal of which container handled each request. This made LB policy behavior visible without any backend instrumentation.
 
-### 🟠 Advanced — Orchestration, GitOps & Scaling
+- **Container DNS as upstream hostnames:** Defining upstreams by container name (`health-1`, `health-2`) instead of IPs lets Docker's internal DNS handle address resolution. Instances can restart and get new IPs without touching `nginx.conf`.
 
-| #  | Topic                                           | Description                                                                        |
-|----|-------------------------------------------------|------------------------------------------------------------------------------------|
-| 21 | **ECS with Fargate**                            | Serverless container orchestration — task definitions, services, auto-scaling      |
-| 22 | **EKS with Kubernetes**                         | Self-managed K8s — pods, deployments, services, ingress, Helm charts               |
-| 23 | **Serverless Containers (Lambda + Fargate)**    | Choosing between serverless compute options based on workload                      |
-| 24 | **Blue/Green and Canary Deployments**           | Zero-downtime releases, traffic shifting, rollback strategies                      |
-| 25 | **GitOps with ArgoCD and Flux**                 | Declarative CD for K8s — automated sync, drift detection, Helm support             |
-| 26 | **Caching Strategies with Redis / ElastiCache** | Session stores, query result caching, cache-aside vs. write-through                |
-| 27 | **Sharding and Partitioning Strategies**        | Horizontal scaling databases — consistent hashing, range vs. hash sharding         |
-| 28 | **GraphQL API with AppSync**                    | Managed GraphQL, real-time subscriptions, DynamoDB/Lambda data sources             |
-| 29 | **Serverless WebSocket API**                    | API Gateway WebSocket routes + Lambda for real-time bidirectional comms            |
-| 30 | **Step Functions**                              | Visual workflow orchestration — state machines, error handling, parallel execution |
+### IAM and Authentication
 
-### 🔴 Expert — Performance, Resilience & AI Integration
+- **OIDC over static keys:** Replacing `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` with OIDC eliminates the risk of long-lived credentials leaking. The setup — one OIDC provider registration and one trust policy — is a one-time cost; every subsequent deployment is credential-free on the GitHub side.
 
-| #  | Topic                                       | Description                                                                 |
-|----|---------------------------------------------|-----------------------------------------------------------------------------|
-| 31 | **CI/CD with Jenkins, CircleCI, GitLab CI** | Multi-platform pipeline comparisons, self-hosted vs. SaaS runners           |
-| 32 | **Monitoring with CloudWatch & DataDog**    | Metrics, alarms, dashboards, distributed tracing, log aggregation           |
-| 33 | **ELK Stack for Logging**                   | Elasticsearch, Logstash, Kibana — centralized log analysis                  |
-| 34 | **Stress Testing & Performance**            | Load test with 100k+ records — k6, Artillery, JMeter for backend/DB         |
-| 35 | **Deadlocks, Livelocks & Race Conditions**  | Reproduce concurrency issues in DB/backend — mitigation strategies          |
-| 36 | **IA Components (MCP Servers, LLM Tools)**  | Model Context Protocol, consume LLM APIs, RAG pipelines, prompt engineering |
+- **IAM role per concern:** Keeping the GitHub Actions role, the EC2 instance role, and the hibernation role separate makes it straightforward to audit each principal's permissions and tighten them without touching unrelated workflows.
 
----
+- **Cost Explorer region quirk:** The `ce:GetCostAndUsage` API is only available in `us-east-1` — even when EC2 and ECR live in `us-east-2`. The boto3 client for Cost Explorer must be initialized with `region_name="us-east-1"` explicitly.
 
-> **Legend:** 🟢 Beginner → 🟡 Intermediate → 🟠 Advanced → 🔴 Expert
-> Each topic builds on previous ones. It is recommended to follow the order above.
+### Docker Networking
+
+- **Docker internal DNS:** Container names resolve automatically within a shared network. `proxy_pass http://health-1:8000` works because Docker resolves `health-1` to the container's internal IP — no `/etc/hosts` entries or hardcoded addresses needed.
+
+- **Single exposed port:** Only Nginx publishes port `80` to the host. All backend and frontend containers communicate exclusively through the Docker network, which reduces the EC2 security group surface to a minimum.

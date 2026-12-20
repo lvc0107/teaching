@@ -97,28 +97,21 @@ Once running, visit:
 
 ---
 
-## 🐳 Docker
+## 🐳 Containers & Compose
 
-### Build Image
+The project provides Dockerfile definitions for the individual microservices (under `backend/{health,resources,load}`), however image creation should be driven by your deployment tooling or Docker Compose rather than ad-hoc `docker build` commands.
 
-```bash
-docker build -t hello-backend:latest .
-```
+Recommended approaches:
 
-### Run Container
+- Use Docker Compose to build and run services together during development: `docker compose up --build`.
+- In CI/CD or production, build images with your pipeline (for example the workflow that pushes to ECR) or pull pre-built images by reference in `docker-compose.yml`.
 
-```bash
-# Development
-docker run -p 8000:8000 -e UVICORN_LOG_LEVEL=debug hello-backend:latest
+Per-service Dockerfiles are still present for reference and for image authoring by your build pipeline, but explicit `docker build` commands are omitted from this README to encourage using `docker compose` or your CI system.
 
-# Production
-docker run -p 8000:8000 hello-backend:latest
-```
-
-### Health Check
+Health check (when container is running):
 
 ```bash
-docker exec <container-id> curl -f http://localhost:8000/health
+curl -f http://localhost:8000/health
 ```
 
 ---

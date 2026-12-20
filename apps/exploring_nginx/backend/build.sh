@@ -1,36 +1,62 @@
 #!/usr/bin/env bash
-source ./util.sh
+set -euo pipefail
 
-info_message "Installing Requirements"
+# Top-level backend build script.
+# Calls each microservice's own build.sh (health, resources, load).
 
-if ! uv sync; then
-  fail_message "Installing dependencies failed"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SERVICES=("health" "resources" "load")
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [all|health|resources|load] [options]
+
+If no argument is provided or 'all' is used, all microservice build.sh scripts
+will be executed. You can also pass one or more service names to build only
+those services.
+
+Examples:
+  ./build.sh           # build all services
+  ./build.sh all
+  ./build.sh health resources
+EOF
   exit 1
-fi
-#
-#info_message "Checking unused steps"
-#output=$(uv run behave -f steps.usage --dry-run features/)
-#unused_steps=$(echo "$output" | grep -A 1000 "UNUSED STEP DEFINITIONS")
-#
-#if [ -n "$unused_steps" ]; then
-#  echo "There are some unused step definitions:"
-#  echo "$unused_steps"
-#  exit 1
-#fi
+}
 
-info_message "Running Unit Tests"
-if ! uv run pytest; then
-  fail_message "One or more unit tests failed"
-  # TODO exit 1 when we add unit tests
-  #exit 1
+if [ $# -eq 0 ] || [ "$1" = "all" ]; then
+  targets=("${SERVICES[@]}")
+else
+  targets=()
+  for arg in "$@"; do
+    case "$arg" in
+      health|resources|load)
+        targets+=("$arg")
+        ;;
+      -h|--help)
+        usage
+        ;;
+      *)
+        echo "Unknown target: $arg"
+        usage
+        ;;
+    esac
+  done
 fi
-#
-#info_message "Running System Tests"
-#if ! uv run behave --logging-clear-handlers --format progress; then
-#  fail_message "One or more system tests failed"
-#  exit 1
-#fi
 
-success_message "Build Done!"
-chmod +x run_server.sh
-./run_server.sh
+for svc in "${targets[@]}"; do
+  script="$ROOT_DIR/$svc/build.sh"
+  if [ ! -f "$script" ]; then
+    echo "ERROR: build script not found for service '$svc' at: $script"
+    exit 2
+  fi
+  if [ ! -x "$script" ]; then
+    echo "Making $script executable"
+    chmod +x "$script"
+  fi
+
+  echo "\n==== Building service: $svc ===="
+  (cd "$ROOT_DIR/$svc" && ./build.sh)
+done
+
+echo "\nAll requested builds finished."
+

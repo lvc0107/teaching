@@ -3,7 +3,7 @@ version: "3.8"
 services:
   backend-health:
     build:
-      context: ./backend
+      context: ./backend/health
       dockerfile: Dockerfile
     container_name: backend-health-container
     restart: unless-stopped
@@ -23,7 +23,7 @@ services:
 
   backend-resources:
     build:
-      context: ./backend
+      context: ./backend/resources
       dockerfile: Dockerfile
     container_name: backend-resources-container
     restart: unless-stopped
@@ -43,12 +43,12 @@ services:
 
   backend-load:
     build:
-      context: ./backend
+      context: ./backend/load
       dockerfile: Dockerfile
     container_name: backend-load-container
     restart: unless-stopped
     networks:
-      - hello-network
+      - investigate-nginx-network
     environment:
       - UVICORN_HOST=0.0.0.0
       - UVICORN_PORT=8002
@@ -68,7 +68,7 @@ services:
     container_name: frontend-container
     restart: unless-stopped
     networks:
-      - hello-network
+      - investigate-nginx-network
     # No public port — Nginx proxies to this internally
 
   nginx:
@@ -87,8 +87,8 @@ services:
       frontend:
         condition: service_started
     networks:
-      - hello-network
+      - investigate-nginx-network
 
 networks:
-  hello-network:
+  investigate-nginx-network: # TODO check if all services are on the same network we need brisge for nginx to be able to access the backend services
     driver: bridge
