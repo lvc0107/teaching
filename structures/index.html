@@ -14,13 +14,13 @@ select,button{font:inherit;background:#1c1d26;border:1px solid #393945;border-ra
 select{max-width:47%}
 button:hover,button[aria-pressed=true]{background:#302946;border-color:#9880ed;color:#d4c4ff}
 button:disabled{opacity:.38;cursor:default}
-main{width:min(1060px,92%);margin:5vh auto}
+main{width:min(1800px,96vw);margin:3vh auto}
 small,output{font:12px monospace;color:#b5b5c8;letter-spacing:1px}
 h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.045em;margin:5px 0 20px;line-height:1.15;overflow-wrap:anywhere}
 nav{justify-content:start;flex-wrap:wrap;margin-bottom:20px}
 nav button{font:14px monospace}
-article{border:1px solid #343541;border-radius:18px;overflow:hidden;background:#191a22}
-#stage{background:radial-gradient(#353541 1px,transparent 1px) center/19px 19px,#15161d;min-height:260px;display:grid;place-content:center;padding:24px;overflow-wrap:anywhere}
+article{overflow:hidden;background:#191a22}
+#stage{background:radial-gradient(#353541 1px,transparent 1px) center/19px 19px,#15161d;min-height:clamp(280px,42vh,560px);display:grid;place-content:center;padding:24px;overflow-wrap:anywhere}
 #cells{display:flex;gap:clamp(6px,1.5vw,18px);justify-content:center}
 .cell{width:clamp(49px,15vw,92px);aspect-ratio:1;border:1px solid #9881f2;background:#31294b;color:#e3d9ff;box-shadow:0 5px #574984;border-radius:14px;display:grid;place-items:center;font:clamp(22px,4vw,36px) monospace;position:relative}
 .cell:after{content:attr(data-index);position:absolute;top:120%;font:14px monospace;color:#abaabd}
@@ -37,7 +37,7 @@ footer{margin:20px 0;flex-wrap:wrap}
 #next{background:#bdaaff;color:#161225;font-weight:600}
 progress{accent-color:#bdaaff;width:100%;height:7px}
 [hidden]{display:none!important}
-@media(max-width:680px){#details{grid-template-columns:1fr}section{padding:16px}section+section{border:0;border-top:1px solid #343541}#stage{min-height:190px}button,select{padding:8px}main{margin:24px auto}nav{gap:6px}strong{font-size:15px}}
+@media(max-width:680px){#details{grid-template-columns:1fr}section{padding:16px}section+section{border:0;border-top:1px solid #343541}#stage{min-height:190px}button,select{padding:8px}main{width:96%;margin:24px auto}nav{gap:6px}strong{font-size:15px}}
 #stage{grid-template-columns:minmax(0,1fr)}
 #cells{flex-wrap:wrap}
 #cells.tiles{align-items:center}
