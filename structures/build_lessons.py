@@ -91,5 +91,6 @@ for lesson in lessons:
 output = root / "public"
 output.mkdir(exist_ok=True)
 copyfile(root / "index.html", output / "index.html")
+copyfile(root / "append-complexity.html", output / "append-complexity.html")
 (output / "lessons.json").write_text(json.dumps(lessons, ensure_ascii=False), encoding="utf-8")
 print(f"Built {len(lessons)} topics and {sum(len(topic['steps']) for topic in lessons)} examples.")

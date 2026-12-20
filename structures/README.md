@@ -6,7 +6,8 @@ Stop with `docker compose down`.
 
 The local teaching server serves static files. During the image build,
 build_lessons.py runs all demo_ functions in source order and records
-their title and p calls. Examples can start with fresh values.
+their title and p calls. It also copies the hand-authored append complexity
+page into the generated site. Examples can start with fresh values.
 
 Run the original CLI selection with
 `docker compose run --rm structures python structures.py`.

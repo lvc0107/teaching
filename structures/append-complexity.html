@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why list append is amortized O(1) · Teaching Python</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#eeeef6;font:16px/1.6 system-ui;color-scheme:dark}
+header{padding:18px 4%;border-bottom:1px solid #2c2d36}
+a{color:#cbbaff}
+main{width:min(1100px,92vw);margin:5vh auto}
+small{font:12px monospace;color:#b5b5c8;letter-spacing:1px}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.08;letter-spacing:-.05em;margin:10px 0 16px}
+h2{font-size:22px;margin:0 0 8px}
+p{color:#d7d7e2}
+.lead{font-size:20px;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:28px 0}
+section{background:#191a22;border:1px solid #343541;border-radius:14px;padding:20px;min-width:0}
+.slots{display:grid;grid-template-columns:repeat(8,minmax(32px,1fr));gap:6px;margin:18px 0 8px}
+.slot{aspect-ratio:1;border:1px solid #9881f2;background:#31294b;color:#e3d9ff;border-radius:8px;display:grid;place-items:center;font:clamp(12px,2vw,20px) monospace}
+.slot.empty{border:1px dashed #555766;background:#15161d;color:#666979}
+.slot.new{background:#19463f;border-color:#61e5bf;color:#94ffdf}
+.legend{font:12px monospace;color:#b5b5c8}
+.costs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:18px 0}
+.cost{height:36px;border-radius:5px;background:#31294b;display:grid;place-items:center;color:#e3d9ff;font:13px monospace}
+.cost.resize{background:#603d28;color:#ffd2a8}
+.formula{font:clamp(15px,2vw,19px) monospace;background:#15161d;padding:14px;border-radius:8px;overflow-wrap:anywhere}
+.callout{border-left:3px solid #82e8ca;padding:8px 14px;background:#15161d}
+.back{display:inline-block;margin-top:8px}
+@media(max-width:680px){main{margin:28px auto}.grid{grid-template-columns:1fr}section{padding:16px}.slots{gap:4px}}
+</style>
+<header><strong><a href="index.html">← Teaching Python · Data Structures</a></strong></header>
+<main>
+<small>LISTS / APPEND / COMPLEXITY</small>
+<h1>Why is append O(1) amortized?</h1>
+<p class="lead">Most appends put the new item into an already-reserved slot. Occasionally, the backing storage fills up and Python must allocate a larger block and copy items. That rare expensive operation is shared across many cheap appends.</p>
+
+<div class="grid">
+  <section>
+    <small>USUAL CASE · SPARE CAPACITY</small>
+    <h2>Write into the next slot</h2>
+    <p>There are 3 items and room for 1 more. Appending 40 is one write; existing items stay where they are.</p>
+    <div class="slots" aria-label="Three items and one spare slot">
+      <div class="slot">10</div><div class="slot">20</div><div class="slot">30</div><div class="slot new">40</div>
+      <div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div>
+    </div>
+    <div class="legend">used slots → ··· | reserved slots → ···</div>
+    <p><b>Cost: O(1)</b> for this append.</p>
+  </section>
+  <section>
+    <small>RARE CASE · STORAGE IS FULL</small>
+    <h2>Grow, copy, then append</h2>
+    <p>When all reserved slots are used, a dynamic array obtains a larger block, copies the existing items, and writes the new item.</p>
+    <div class="slots" aria-label="Four old values copied into a larger block">
+      <div class="slot">10</div><div class="slot">20</div><div class="slot">30</div><div class="slot">40</div>
+      <div class="slot new">50</div><div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div>
+    </div>
+    <div class="legend">copy old items → ··· · write new item</div>
+    <p><b>Cost: O(n)</b> on a resize, because n existing items may need copying.</p>
+  </section>
+</div>
+
+<section>
+  <small>OVER MANY APPENDS · IDEALIZED DOUBLING EXAMPLE</small>
+  <h2>One expensive append, many cheap ones</h2>
+  <p>For 8 appends, imagine capacity doubles whenever full. The 8 new values take 8 writes. Resizes copy 1, then 2, then 4 old values: 7 copies altogether.</p>
+  <div class="costs" role="img" aria-label="Eight writes and seven copies across eight appends">
+    <div class="cost">1</div><div class="cost resize">1+1</div><div class="cost">1</div><div class="cost resize">1+2</div>
+    <div class="cost">1</div><div class="cost">1</div><div class="cost resize">1+4</div><div class="cost">1</div>
+  </div>
+  <p class="legend">Each box is an append: 1 is its write; the extra number is resize-copy work.</p>
+  <p class="formula">8 writes + (1 + 2 + 4) copies = 15 units of work<br>15 / 8 ≈ 1.9 units per append</p>
+  <p>As the number of appends grows, the total writes and copies grow proportionally to the number of appends. So the <em>average cost per append over a sequence</em> stays constant: <b>O(1) amortized</b>.</p>
+</section>
+
+<section>
+  <small>WHAT THE NOTATION DOES — AND DOES NOT — SAY</small>
+  <h2>Amortized is not a promise about every single call</h2>
+  <p>One append can still take O(n) during a resize. O(1) amortized says that a long sequence of appends has O(1) average cost per append. The capacity-growth strategy shown here is a simplified model; Python’s exact allocation policy is an implementation detail.</p>
+  <p><b>Space:</b> the list’s backing storage is O(n) overall. A normal append uses O(1) extra space; a resize can briefly require O(n) additional storage while the old and new blocks coexist. This differs from the total space occupied by the list.</p>
+  <p class="callout">In short: usually cheap, occasionally expensive, constant average cost across many appends.</p>
+</section>
+<a class="back" href="index.html">← Back to the list lesson</a>
+</main>
+</html>

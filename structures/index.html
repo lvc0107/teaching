@@ -49,6 +49,7 @@ progress{accent-color:#bdaaff;width:100%;height:7px}
 #result{text-align:center;color:#b5b5c8;margin-top:24px;font-size:15px}
 #source{font-size:clamp(14px,1.5vw,17px)}
 #complexity{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.deep-dive{display:inline-block;margin-top:12px;color:#cbbaff;font-weight:600}
 .mini-graph{border:1px solid #343541;border-radius:10px;padding:10px;background:#15161d}
 .mini-graph small{display:block;margin-bottom:4px;letter-spacing:.4px}
 .mini-graph svg{display:block;width:100%;height:auto}
@@ -79,6 +80,7 @@ progress{accent-color:#bdaaff;width:100%;height:7px}
   <div class="mini-graph"><small id="time-title">TIME GROWTH</small><svg id="timeGraph" viewBox="0 0 280 130" role="img" aria-label="Time complexity graph"></svg><small>Solid: selected · dashed: comparison</small></div>
   <div class="mini-graph"><small id="space-title">EXTRA SPACE GROWTH</small><svg id="spaceGraph" viewBox="0 0 280 130" role="img" aria-label="Extra space complexity graph"></svg><small>Solid: selected · dashed: comparison</small></div>
 </div>
+<a id="append-explanation" class="deep-dive" href="append-complexity.html" hidden>Why is append O(1) amortized? →</a>
 </section>
 </div></article>
 <progress id="bar" aria-label="Progress"></progress>
@@ -91,7 +93,7 @@ lessons.forEach(({name}, i) => topics.add(new Option(name, i)))
 
 // Each key points to a recorded Python example. The animation uses its actual output.
 const guides = [
-  [0,'O(1) amortized','Append 40 at the end. Its index equals the original length.','Existing items keep their indices. Python may need to copy the list when it runs out of capacity.'],
+  [0,'O(1) amortized','Append 40 at the end. Its index equals the original length.','Existing items keep their indices. Most appends use reserved capacity; occasional resizes copy existing items.'],
   [1,'O(k)','Read both values from the argument. Each needs a new slot.','The list grows by k slots, one for each new value.'],
   [2,'O(n)','Shift 30 to the right to make room at index 1.','Place 20 in the gap. Inserting near the start shifts more items.'],
   [3,'O(1) amortized','Select the last item. By default, pop uses index −1.','No items need to move.'],
@@ -382,6 +384,7 @@ function animateList(guide){
   const [,space]=listComplexities[key]
   $('cost').textContent='Time '+time+' · Extra space '+space
   showComplexity(time,space)
+  $('append-explanation').hidden=!(key===0 && step===2)
 }
 function showCode(lines){
   $('source').replaceChildren()
@@ -407,6 +410,7 @@ function render(){
   $('heading').textContent=guided ? (lesson===list?'list.':'')+nav.children[mode].textContent : name
   $('cells').classList.toggle('tiles',lesson!==list || !guided)
   $('result').hidden=true
+  $('append-explanation').hidden=true
   $('label').textContent=guided?'PYTHON':'OPERATION'
   $('phase').textContent=['INITIAL STATE','OPERATION','RESULT'][step]
   $('complexity').hidden=true
