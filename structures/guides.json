@@ -1,0 +1,86 @@
+{
+"slices [start:stop:step]":[
+[0,"a[1:4]","a = [10,20,30,40,50]","a[1:4]","10|20|30|40|50","10|*20|*30|*40|50","The list has five items, starting at index 0.","Start at index 1 and stop before index 4.","The slice copies three references into a new list.","O(k) · k items copied"],
+[1,"a[:2]","a = [10,20,30,40,50]","a[:2]","10|20|30|40|50","*10|*20|30|40|50","The start index is missing.","Start at zero and select the first two items.","Index 2 is outside the slice.","O(k) · k items copied"]],
+"tuple":[
+[0,"count(2)","t = (1, 2, 2, 3)","t.count(2)","1|2|2|3","1|*2|*2|3","A tuple can contain repeated values.","Count each match, including adjacent matches.","Two items equal 2. The tuple stays unchanged.","O(n)"],
+[1,"index(3)","t = (1, 2, 2, 3)","t.index(3)","1|2|2|3","0 → 1|1 → 2|2 → 2|*3 → 3","Positions start at zero.","Scan from the left and stop at the first 3.","The fourth item has index 3.","O(n) worst case"]],
+"dict":[
+[0,"get('a')","d = {'a': 1, 'b': 2}","d.get('a')","a → 1|b → 2","*a → 1|b → 2","Each key maps to one value.","Look up the key 'a'.","The matching entry supplies the value 1.","O(1) average"],
+[1,"get('z', 0)","d = {'a': 1, 'b': 2}","d.get('z', 0)","a → 1|b → 2","z missing|*default → 0","The dictionary contains only a and b.","Use the fallback when z is absent.","get returns 0 without inserting z.","O(1) average"]],
+"set":[
+[0,"add(3)","s = {1, 2}","s.add(3)","1|2","1|2|*+ 3","A set holds distinct values without positional indices.","Check whether 3 is already present.","The set gains one member. Adding 3 again would do nothing.","O(1) average","s"],
+[1,"remove(2)","s = {1, 2, 3}","s.remove(2)","1|2|3","1|*− 2|3","Set membership depends on values.","Find the member equal to 2.","Only 1 and 3 remain. Removing a missing value raises KeyError.","O(1) average","s"]],
+"frozenset":[
+[0,"union()","a = frozenset({1,2,3})\nb = frozenset({3,4})","set(a.union(b))","{1, 2, 3}|{3, 4}","1|2|*3|4","Both immutable sets contain 3.","Take every member from either set, counting 3 once.","The union is a new frozenset shown here as a set.","O(n + m) average"],
+[1,"intersection()","a = frozenset({1,2,3})\nb = frozenset({3,4})","set(a.intersection(b))","{1, 2, 3}|{3, 4}","1|2|*3|4","Compare the two groups of members.","Keep only values shared by both groups.","Only 3 occurs in both sets.","O(min(n, m)) average"]],
+"sorted() vs list.sort()":[
+[0,"sorted(a)","a = [3, 1, 2]","sorted(a)","3|1|2","3 → last|*1 → first|2 → middle","Start with an unsorted list.","Compare the values to order a new list.","The result is sorted. The original remains [3, 1, 2].","O(n log n) worst case"],
+[3,"a.sort()","a = [3, 1, 2]","a.sort()","3|1|2","a|*1|*2|*3","The name a refers to one list.","Reorder that same list in place.","Printing a shows the new order. The method itself returns None.","O(n log n) worst case","a"]],
+"copy vs deepcopy":[
+[1,"copy()","a = [[1,2], [3,4]]","b = a.copy()\nb[0].append(99)","[1, 2]|[3, 4]","a[0]|*same list|b[0]","The outer list contains two nested lists.","A shallow copy shares the first inner list with a.","Changing b[0] also changes a[0].","O(n) · outer copy","a"],
+[6,"deepcopy()","from copy import deepcopy\na = [[1,2], [3,4]]","b = deepcopy(a)\nb[0].append(99)\nb[1].append(77)","[1, 2]|[3, 4]","a[0] → [1, 2]|*b[0] → [1, 2, 99]","The same nested input can be copied recursively.","Each inner list in b is independent of a.","The original list keeps both of its initial rows.","O(n) · nested items here","a"]],
+"range":[
+[0,"range(2, 10, 2)","r = range(2, 10, 2)","list(r)","start 2|stop 10|step 2","2|*+2|4|*+2|6|*+2|8","A range stores its boundaries and stride.","Advance by two until the next value reaches 10.","The list contains four values. The stop is excluded.","O(n) to materialize"],
+[3,"index(6)","r = range(2, 10, 2)","r.index(6)","2|4|6|8","6 − 2|*÷ 2","The range starts at 2 and advances by 2.","Divide the distance from the start by the stride.","The value 6 lies two steps from the start.","O(1) for small integers"]],
+"str":[
+[0,"capitalize()","s = 'code world'","s.capitalize()","code|world","*C|ode|world","Strings cannot change in place.","Titlecase the first character and lowercase the rest.","The new string starts with C. The original stays lowercase.","O(n)"],
+[1,"casefold()","s = 'Straße'","s.casefold()","S|tra|ß|e","*s|tra|*ss|e","Some Unicode letters have multi-letter case mappings.","Fold S to s and ß to ss.","Case folding prepares text for caseless comparisons.","O(n)"]],
+"bytes":[
+[0,"decode()","b = b'code world'","b.decode()","63|6f|64|65|…","*c|*o|*d|*e|…","The first four bytes are shown in hexadecimal.","Decode the bytes as UTF-8 characters.","The result is a Python string.","O(n)"],
+[1,"hex()","b = bytes([1, 255])","b.hex()","1|255","*01|*ff","Each byte ranges from 0 to 255.","Write each byte as two hexadecimal digits.","The leading zero preserves the first byte’s width.","O(n)"]],
+"bytearray (mutable, also supports bytes methods)":[
+[0,"append(99)","b = bytearray(b'ab')","b.append(99)","97|98","97|98|*99 → c","A bytearray stores mutable byte values.","Append the integer 99, the ASCII code for c.","The same buffer now holds three bytes.","O(1) amortized","b"],
+[1,"extend()","b = bytearray(b'ab')","b.extend(b'cd')","a|b","a|b|*c|*d","The buffer contains two bytes.","Add each byte from the second sequence.","The buffer grows by two bytes.","O(k) amortized · k new bytes","b"]],
+"Counter":[
+[0,"Counter()","from collections import Counter\ns = 'abracadabra'","dict(Counter(s))","abra|cad|abra","*a × 2|*a × 1|*a × 2","Each character is a potential dictionary key.","Increment its count on each visit. The three chunks contain five a’s in total.","Each distinct letter has one frequency.","O(n) average"],
+[1,"most_common(2)","from collections import Counter\nc = Counter('abracadabra')","c.most_common(2)","a × 5|b × 2|r × 2|c × 1|d × 1","*a × 5|*b × 2|r × 2","Start with a frequency table.","Select the two largest counts. Ties follow first appearance.","The letter b appeared before r, so it wins the tie.","O(n) for two winners"]],
+"defaultdict":[
+[0,"group values","from collections import defaultdict\nd = defaultdict(list)","d['x'].extend([1, 2])\nd['y'].append(3)","empty mapping|list factory","*x → [1, 2]|*y → [3]","Each missing key can create its own list.","Accessing x and y creates separate buckets.","Values accumulate under their respective keys.","O(n) average","dict(d)"],
+[4,"missing key","from collections import defaultdict\nd = defaultdict(list)","d['z']","z missing|list factory","*list() → []","Bracket access can create a missing entry.","Call the factory and store its return value at z.","The empty list is ready for future appends.","O(1) average"]],
+"OrderedDict":[
+[0,"move_to_end()","from collections import OrderedDict\nd = OrderedDict(a=1,b=2,c=3)","d.move_to_end('a')","a|b|c","b|c|*a","Keys follow insertion order.","Detach a and move it behind c.","Only the key order changes.","O(1) average for move","list(d)"],
+[1,"last=False","from collections import OrderedDict\nd = OrderedDict(b=2,c=3,a=1)","d.move_to_end('a', last=False)","b|c|a","*a|b|c","The key a starts at the back.","Set last=False to move a to the front.","Iteration now starts with a.","O(1) average for move","list(d)"]],
+"deque":[
+[0,"append(4)","from collections import deque\nd = deque([1,2,3])","d.append(4)","1|2|3","1|2|3|*+ 4","A deque supports updates at either end.","Attach 4 at the right end.","The left end stays at 1.","O(1) for append","list(d)"],
+[1,"appendleft(0)","from collections import deque\nd = deque([1,2,3,4])","d.appendleft(0)","1|2|3|4","*+ 0|1|2|3|4","The leftmost value starts at 1.","Attach 0 before the current first element.","The deque grows at the front without shifting the existing items.","O(1) for appendleft","list(d)"]],
+"namedtuple":[
+[0,"fields","from collections import namedtuple\nP = namedtuple('P', 'x y')\np = P(1, 2)","(p.x, p.y)","x → 1|y → 2","*p.x|*p.y","A named tuple gives each position a name.","Read both coordinates by name.","The values follow the field order.","O(1) per field"],
+[3,"_asdict()","from collections import namedtuple\nP = namedtuple('P', 'x y')\np = P(1, 2)","p._asdict()","P(1, 2)","*x → 1|*y → 2","The point has two named fields.","Pair each field name with its value.","The resulting dictionary is a separate container.","O(n) fields"]],
+"ChainMap":[
+[0,"lookup b","from collections import ChainMap\nm = ChainMap({'b':20}, {'a':1,'b':2})","m['b']","local {b: 20}|base {a: 1, b: 2}","*local b → 20|stop","Both mappings define b.","Check the local mapping first.","The first match hides the base value.","O(1) average for first map"],
+[1,"lookup a","from collections import ChainMap\nm = ChainMap({'b':20}, {'a':1,'b':2})","m['a']","local {b: 20}|base {a: 1, b: 2}","local miss|*base a → 1","Only the base mapping defines a.","Continue to the second mapping after the local miss.","The lookup returns 1 without merging dictionaries.","O(m) average across m maps"]],
+"UserDict":[
+[0,"uppercase keys","from collections import UserDict\nclass UpperKeys(UserDict):\n    def __setitem__(self,k,v):\n        self.data[k.upper()] = v\nd = UpperKeys()","d['a'] = 1","a|1","a|*A → 1","UserDict stores entries in its data attribute.","The custom setter uppercases the key before storing it.","The underlying dictionary contains uppercase A.","O(k) for a key of length k","d.data"],
+[3,"update()","from collections import UserDict\nclass UpperKeys(UserDict):\n    def __setitem__(self,k,v):\n        self.data[k.upper()] = v\nd = UpperKeys(a=1)","d.update({'b': 2})","A → 1","A → 1|*b → B","One uppercase key already exists.","update routes the new entry through the custom setter.","Both stored keys are uppercase.","O(k) for one key of length k","d.data"]],
+"UserList":[
+[0,"unique append","from collections import UserList\nclass UniqueList(UserList):\n    def append(self,x):\n        if x not in self.data:\n            self.data.append(x)\nu = UniqueList([1,2])","u.append(2)\nu.append(3)","1|2","2 exists|*add 3","This subclass checks membership before appending.","Skip the duplicate 2 and accept 3.","The custom append method added only one value.","O(n) per membership check","u.data"],
+[1,"extend()","from collections import UserList\nu = UserList([1,2,3])","u.extend([4])","1|2|3","1|2|3|*4","UserList wraps a regular list.","Extend the underlying sequence with one new value.","The data attribute exposes the updated list.","O(k) amortized · k new items","u.data"]],
+"UserString":[
+[0,"shout()","from collections import UserString\nclass Shout(UserString):\n    def shout(self):\n        return self.data.upper() + '!'\ns = Shout('code world')","s.shout()","code|world","*CODE|*WORLD|*!","The wrapper stores the original text.","The custom method uppercases the text and adds punctuation.","The method returns a new string.","O(n)"],
+[3,"split()","from collections import UserString\ns = UserString('code world')","s.split()","code world","code|*space|world","The wrapped text contains a space.","Split at whitespace.","The two words become separate list items.","O(n)"]],
+"itertools (iterators displayed using list(...))":[
+[0,"islice + count","from itertools import count, islice\nit = count(10, 2)","list(islice(it, 4))","start 10|step 2","10|12|14|*16|…","count can keep producing numbers indefinitely.","Request only four values with islice.","The list stops at 16 even though count can continue.","O(k) for k values"],
+[1,"islice + cycle","from itertools import cycle, islice\nit = cycle('AB')","list(islice(it, 5))","A|B","A|B|*A|*B|*A","cycle repeats the input in order.","After B, return to A until five values have been read.","The fifth value begins the third repetition.","O(k) for k values"]],
+"ASCII and UTF-8":[
+[0,"ord + chr","letter = 'A'\nnumber = 65","(ord(letter), chr(number))","'A'|65","*ord → 65|*chr → A","A character has a numeric Unicode code point.","Convert in both directions.","ASCII assigns uppercase A the code point 65.","O(1)"],
+[1,"code points","s = 'ñ€😀'","tuple(map(ord, s))","ñ|€|😀","*U+00F1|*U+20AC|*U+1F600","These three characters lie outside ASCII.","Read each Unicode code point independently of its UTF-8 byte length.","Python displays the three code points in decimal.","O(n)"]],
+"bool / None":[
+[0,"True + True","x = True","x + x","True|True","*1|+|*1","Python booleans are a subtype of int.","Each True contributes one in arithmetic.","Addition produces the integer 2.","O(1)"],
+[1,"isinstance()","x = True","isinstance(x, int)","True","bool|*subclass of int","The type of True is bool.","isinstance also checks parent classes.","True qualifies as an int.","O(1) here"]],
+"int":[
+[0,"division","a, b = 7, 2","a / b","7|÷|2","3 whole|*1 half","Both operands are integers.","True division keeps the fractional part.","Python returns a float.","O(1) for small inputs"],
+[1,"floor division","a, b = 7, 2","[a // b, -a // b]","7 ÷ 2|−7 ÷ 2","3.5 → 3|*−3.5 → −4","Compare positive and negative dividends.","Round each quotient toward negative infinity.","The negative quotient rounds down to −4.","O(1) for small inputs"]],
+"float":[
+[0,"addition","a, b = 0.1, 0.2","a + b","0.1|+|0.2","≈ 0.1|+|≈ 0.2","Binary floats approximate these decimal fractions.","Add the stored approximations and round to a representable float.","The result is slightly larger than 0.3.","O(1)"],
+[1,"equality","x = 0.1 + 0.2","x == 0.3","0.30000000000000004|0.3","*different floats","Two nearby floats can look alike when rounded.","Exact equality compares the stored values.","For approximate comparisons, consider math.isclose.","O(1)"]],
+"Decimal":[
+[0,"addition","from decimal import Decimal\na = Decimal('0.1')\nb = Decimal('0.2')","a + b","0.1|0.2","1 tenth|+|2 tenths","String inputs preserve these decimal values exactly.","Add the tenths with matching scales.","Three tenths fit exactly within the default precision.","O(1) for these fixed inputs"],
+[1,"equality","from decimal import Decimal\nx = Decimal('0.1') + Decimal('0.2')","x == Decimal('0.3')","3 tenths|0.3","*0.3 = 0.3","The sum was computed in decimal arithmetic.","Compare it to a Decimal constructed from text.","The values match exactly.","O(1) for these fixed inputs"]],
+"Fraction / complex":[
+[0,"add fractions","from fractions import Fraction\na, b = Fraction(1,3), Fraction(1,6)","a + b","1/3|+|1/6","2/6|+|1/6|*3/6","The denominators differ.","Use sixths as a common unit.","Python reduces three sixths to one half.","O(log d) GCD steps for denominator d"],
+[5,"complex magnitude","z = complex(3, 4)","[z, abs(z)]","real 3|imaginary 4","3² + 4²|*√25","The point lies three units right and four units up.","Use the Pythagorean theorem to measure distance from zero.","The magnitude is 5.0.","O(1)"]],
+"built-in numeric functions":[
+[0,"min + max","a = [3,1,2]\nb = [4,9,2]","[min(a), max(b)]","3, 1, 2|4, 9, 2","*min → 1|*max → 9","Each group has three values.","Track the smallest value on the left and the largest on the right.","The results follow the order of the two calls.","O(n + m)"],
+[1,"sum()","a = [1, 2, 3]","sum(a, 10)","start 10|1|2|3","10|11|13|*16","The second argument supplies a starting total.","Add 1, then 2, then 3.","The final total includes the starting value once.","O(n)"]]
+}
