@@ -168,7 +168,7 @@ def demo_slices():
     p("slice.indices(5) normalizes bounds", slice(1, 100).indices(5))  # -> (1, 5, 1)
 
     m = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
-    p("matrix first column [row[0] for row in m]", [row[0] for row in m])  # -> [1, 4, 7]
+    p("matrix first column", [row[0] for row in m])  # -> [1, 4, 7]
     p("matrix: first two rows m[:2]", m[:2])  # -> [[1, 2, 3], [4, 5, 6]]
     p("submatrix [row[:2] for row in m[:2]]", [row[:2] for row in m[:2]])  # -> [[1, 2], [4, 5]]
 
