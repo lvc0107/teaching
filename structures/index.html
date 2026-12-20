@@ -254,7 +254,7 @@ function renderSecondaryMemory(){
   container.replaceChildren()
   secondary.cards.forEach((value,index)=>{
     const cell=document.createElement('div')
-    cell.className=($('cells').classList.contains('tiles')?'tile':'cell')+((secondary.name==='x'||secondary.fresh?.includes(value))?' fresh':'')
+    cell.className=($('cells').classList.contains('tiles')?'tile':'cell')+((secondary.name==='x'||secondary.fresh||secondary.fresh?.includes(value))?' fresh':'')
     if(cell.classList.contains('cell')) cell.dataset.index=index
     cell.textContent=value
     container.append(cell)
@@ -307,7 +307,9 @@ function drawCards(values,final=false){
   values.forEach((value,index)=>{
     const tile=document.createElement('div')
     const accent=!final && value.startsWith('*')
-    tile.className='tile'+(accent || final ? ' active' : '')
+    const tiles=$('cells').classList.contains('tiles')
+    tile.className=(tiles?'tile':'cell')+(accent || final ? (tiles?' active':' fresh') : '')
+    if(!tile.classList.contains('tile')) tile.dataset.index=index
     tile.textContent=accent ? value.slice(1) : value
     $('cells').append(tile)
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -464,7 +466,7 @@ function showGeneratedWalkthrough(lesson,item){
   const [label,value]=lesson.steps[item.key]
   const [time,space]=inferComplexity(lesson,item)
   const source=lesson.sources?.[item.key]||`# ${label}`
-  const lines=[source,`# Operation: ${label.trim()}`,'# Result is shown in the final step']
+  const lines=[source]
   if(step===2) showOutput(lesson,item.key)
   else if(step===0) drawCards(['OPERATION',label.trim()])
   else drawCards(lesson.cards?.[item.key]??[value],true)
@@ -474,6 +476,76 @@ function showGeneratedWalkthrough(lesson,item){
     `Inspect the Python demo line for “${label.trim()}”.`,
     `Python evaluates this operation. The highlighted source line is the original example; its result follows in the next step.`,
     `The operation produces ${value}. Its time is ${time} and its extra space is ${space}.`
+  ][step]
+  $('cost').textContent=`Time ${time} · Extra space ${space}`
+  showComplexity(time,space)
+}
+
+const sliceWalkthroughs={
+  0:{lines:['a = [10, 20, 30, 40, 50]','result = a[1:4]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  1:{lines:['a = [10, 20, 30, 40, 50]','result = a[:2]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  2:{lines:['a = [10, 20, 30, 40, 50]','result = a[2:]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  3:{lines:['a = [10, 20, 30, 40, 50]','result = a[:]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  4:{lines:['a = [10, 20, 30, 40, 50]','result = a[-2:]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  5:{lines:['a = [10, 20, 30, 40, 50]','result = a[:-1]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  6:{lines:['a = [10, 20, 30, 40, 50]','result = a[1:-1]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  7:{lines:['a = [10, 20, 30, 40, 50]','result = a[::2]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  8:{lines:['a = [10, 20, 30, 40, 50]','result = a[1::2]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  9:{lines:['a = [10, 20, 30, 40, 50]','result = a[::-1]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  10:{lines:['a = [10, 20, 30, 40, 50]','result = a[3:0:-1]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  11:{lines:['a = [10, 20, 30, 40, 50]','result = a[::-2]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  12:{lines:['a = [10, 20, 30, 40, 50]','result = a[1:100]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  13:{lines:['a = [10, 20, 30, 40, 50]','result = a[3:1]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  14:{lines:['a = [10, 20, 30, 40, 50]','result = a[10:]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  15:{lines:['a = [10, 20, 30, 40, 50]','b = a[:]; b[0] = 99; result = a','print(result)'],name:'a',input:['10','20','30','40','50'],copy:{name:'b',cards:['99','20','30','40','50']}},
+  16:{lines:['b = [10, 20, 30, 40, 50]','b[1:3] = [20, 30, 40]; result = b','print(result)'],name:'b',input:['10','20','30','40','50']},
+  17:{lines:['b = [10, 20, 30, 40, 50]','b[1:3] = []; result = b','print(result)'],name:'b',input:['10','20','30','40','50']},
+  18:{lines:['b = [10, 20, 30, 40, 50]','del b[::2]; result = b','print(result)'],name:'b',input:['10','20','30','40','50']},
+  19:{lines:['b = [10, 20, 30, 40, 50]','b[::2] = [0, 0, 0]; result = b','print(result)'],name:'b',input:['10','20','30','40','50']},
+  20:{lines:['b = [10, 20, 30]','b[1:1] = ["x", "y"]; result = b','print(result)'],name:'b',input:['10','20','30']},
+  21:{lines:['b = [10, 20, 30]','b[len(b):] = [40, 50]; result = b','print(result)'],name:'b',input:['10','20','30']},
+  22:{lines:['s = "abcdefg"','result = s[2:5]','print(result)'],name:'s',input:[...'abcdefg']},
+  23:{lines:['s = "abcdefg"','result = s[::-1]','print(result)'],name:'s',input:[...'abcdefg']},
+  24:{lines:['s = "wow"','result = s == s[::-1]','print(result)'],name:'s',input:[...'wow']},
+  25:{lines:['t = (10, 20, 30, 40)','result = t[1:3]','print(result)'],name:'t',input:['10','20','30','40']},
+  26:{lines:['r = range(10)','result = r[2:8:2]','print(result)'],name:'r',input:Array.from({length:10},(_,i)=>String(i))},
+  27:{lines:['b = b"abcdef"','result = b[1:4]','print(result)'],name:'b',input:[...'abcdef']},
+  28:{lines:['a = [10, 20, 30, 40, 50]; s = "abcdefg"','sl = slice(1, 4); result = (a[sl], s[sl])','print(result)'],name:'a',input:['10','20','30','40','50']},
+  29:{lines:['a = [10, 20, 30, 40, 50]','result = a[slice(None, None, -1)]','print(result)'],name:'a',input:['10','20','30','40','50']},
+  30:{lines:['sl = slice(1, 100)','result = sl.indices(5)','print(result)'],name:'slice',input:['1','100']},
+  31:{lines:['m = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]','result = [row[0] for row in m]','print(result)'],name:'m',input:['[1, 2, 3]','[4, 5, 6]','[7, 8, 9]']},
+  32:{lines:['m = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]','result = m[:2]','print(result)'],name:'m',input:['[1, 2, 3]','[4, 5, 6]','[7, 8, 9]']},
+  33:{lines:['m = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]','result = [row[:2] for row in m[:2]]','print(result)'],name:'m',input:['[1, 2, 3]','[4, 5, 6]','[7, 8, 9]']},
+  34:{lines:['n = [10, 20, 30, 40, 50, 60]; k = 2','result = n[k:] + n[:k]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
+  35:{lines:['n = [10, 20, 30, 40, 50, 60]; k = 2','result = n[-k:] + n[:-k]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
+  36:{lines:['n = [10, 20, 30, 40, 50, 60]','result = (n[:len(n)//2], n[len(n)//2:])','print(result)'],name:'n',input:['10','20','30','40','50','60']},
+  37:{lines:['n = [10, 20, 30, 40, 50, 60]','result = [n[i:i+2] for i in range(0, len(n), 2)]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
+  38:{lines:['n = [10, 20, 30, 40, 50, 60]','result = [n[i:i+3] for i in range(len(n)-2)]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
+  39:{lines:['from collections import deque','from itertools import islice','d = deque([10, 20, 30, 40, 50])','result = list(islice(d, 1, 4))','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[2,3,4]},
+  40:{lines:['from collections import deque','d = deque([10, 20, 30, 40, 50])','try: result = d[1:3]','except TypeError: result = "TypeError"','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[1,2,4]}
+}
+
+function showSliceWalkthrough(lesson,item){
+  const [label,value]=lesson.steps[item.key]
+  const [time,space]=inferComplexity(lesson,item)
+  const example=sliceWalkthroughs[item.key]
+  const outputCards=lesson.cards?.[item.key]??[value]
+  const activeStage=example.activeLines?.[step]??step
+  activeMemory={
+    primaryName:example.name,
+    secondary:step===1&&example.copy?example.copy:step===2
+      ?{name:'result',cards:outputCards.map(card=>String(card).replace(/^['"]|['"]$/g,'')),fresh:true}
+      :null
+  }
+  drawListState(example.input,null)
+  $('result').hidden=true
+  $('result').textContent=''
+  showCode(example.lines,activeStage)
+  $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
+  $('note').textContent=[
+    `Input values for ${label.trim()}.`,
+    `Apply ${label.trim()} to produce the result.`,
+    `The result is ${value}. Its time is ${time} and its extra space is ${space}.`
   ][step]
   $('cost').textContent=`Time ${time} · Extra space ${space}`
   showComplexity(time,space)
@@ -521,10 +593,10 @@ function animateList(guide){
   showComplexity(time,space)
   $('append-explanation').hidden=!(key===0 && step===2)
 }
-function showCode(lines){
+function showCode(lines,activeLine=step){
   $('source').replaceChildren()
   lines.forEach((line,i)=>{
-    const row=document.createElement(i===step?'mark':'div')
+    const row=document.createElement(i===activeLine?'mark':'div')
     for(const token of line.split(/(\d+|[a-zA-Z_]+)/)){
       const part=document.createElement(/^\d/.test(token)?'i':/^[a-zA-Z_]{2,}$/.test(token)?'b':'span')
       part.textContent=token
@@ -547,16 +619,18 @@ function render(){
   $('category').textContent=(guided?'LAB':'REFERENCE')+'  /  '+(lesson===list?'LISTS':name.toUpperCase())
   $('heading').textContent=guided ? (lesson===list?'list.':'')+nav.children[mode].textContent+(selectedItem?.variantLabel?' · '+selectedItem.variantLabel:'') : name
   $('cells').classList.toggle('tiles',lesson!==list || !guided)
+  if(lesson.name.startsWith('slices')) $('cells').classList.remove('tiles')
   $('result').hidden=true
   $('append-explanation').hidden=true
   $('label').textContent=guided?'PYTHON':'OPERATION'
-  $('phase').textContent=['INITIAL STATE','OPERATION','RESULT'][step]
+  $('phase').textContent=(lesson.name.startsWith('slices')?['INITIAL STATE','EXECUTION','RESULT']:['INITIAL STATE','OPERATION','RESULT'])[step]
   $('complexity').hidden=true
   if(guided){
     if(lesson===list){
       if(selectedItem.guide) animateList(selectedItem.guide)
       else animateListExample(selectedItem)
     }
+    else if(lesson.name.startsWith('slices')&&!selectedItem.guide) showSliceWalkthrough(lesson,selectedItem)
     else if(selectedItem.guide) showGuide(lesson,selectedItem.guide)
     else showGeneratedWalkthrough(lesson,selectedItem)
   }else{
