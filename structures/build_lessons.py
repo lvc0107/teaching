@@ -12,7 +12,25 @@ lessons = []
 
 
 def title(name):
-    lessons.append({"name": name, "steps": [], "cards": [], "sources": []})
+    lessons.append({"name": name, "steps": [], "cards": [], "sources": [], "memory": []})
+
+
+def memory_cards(value):
+    if isinstance(value, dict):
+        return [f"{key!r} → {item!r}" for key, item in value.items()]
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [repr(item) for item in value]
+    if isinstance(value, bytearray):
+        return [str(item) for item in value]
+    if isinstance(value, structures.deque):
+        return [repr(item) for item in value]
+    if isinstance(value, structures.UserList):
+        return [repr(item) for item in value.data]
+    if isinstance(value, structures.UserDict):
+        return [f"{key!r} → {item!r}" for key, item in value.data.items()]
+    if isinstance(value, structures.ChainMap):
+        return [f"map {index + 1}: {mapping!r}" for index, mapping in enumerate(value.maps)]
+    return None
 
 
 def record(label, value):
@@ -27,6 +45,14 @@ def record(label, value):
     lessons[-1]["steps"].append([label, repr(value)])
     frame = inspect.currentframe().f_back
     lessons[-1]["sources"].append(linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip())
+    memories = []
+    for name, item in frame.f_locals.items():
+        cards = memory_cards(item)
+        if cards is not None:
+            memories.append({"name": name, "cards": cards[:12]})
+        if len(memories) == 4:
+            break
+    lessons[-1]["memory"].append(memories)
 
 
 with patch.object(structures, "title", title), patch.object(structures, "p", record):

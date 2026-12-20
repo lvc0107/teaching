@@ -100,8 +100,8 @@ def demo_list():
     a = ["bb", "a", "ccc"]; a.sort(key=len, reverse=False); p("sort(key=len, reverse=False)", a)  # -> ['a', 'bb', 'ccc']
     a = [10, 20, 20, 40]; p("count(20) on [10,20,20,40]", a.count(20))  # -> 2
     p("index(40) on [10,20,20,40]", a.index(40))  # -> 3
-    b = a.copy(); b.append(90); p("copy() original)", a)  # -> [10, 20, 20, 40]
-    b = a.copy(); b.append(90); p("copy() new instance modified", b)  # -> [10, 20, 20, 40, 90]
+    b = a.copy(); b.append(90); p("copy() then append to b", (a, b))  # -> ([10, 20, 20, 40], [10, 20, 20, 40, 90])
+    a = [10, 20, 20, 40]; b = a; b.append(90); p("b = a (same list)", a)  # -> [10, 20, 20, 40, 90]
     a.clear(); p("clear()", a)  # -> []
 
 

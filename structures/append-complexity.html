@@ -37,25 +37,23 @@ section{background:#191a22;border:1px solid #343541;border-radius:14px;padding:2
 
 <div class="grid">
   <section>
-    <small>USUAL CASE · SPARE CAPACITY</small>
+    <small>USUAL CASE · ONE FREE SLOT</small>
     <h2>Write into the next slot</h2>
-    <p>There are 3 items and room for 1 more. Appending 40 is one write; existing items stay where they are.</p>
+    <p>Before the append, 3 items occupy 3 of 4 slots. The single empty slot is where 40 will go; existing items stay where they are.</p>
     <div class="slots" aria-label="Three items and one spare slot">
-      <div class="slot">10</div><div class="slot">20</div><div class="slot">30</div><div class="slot new">40</div>
-      <div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div>
+      <div class="slot">10</div><div class="slot">20</div><div class="slot">30</div><div class="slot empty" aria-label="one available slot">free</div>
     </div>
-    <div class="legend">used slots → ··· | reserved slots → ···</div>
+    <div class="legend">Before: 3 used · 1 available → after append, the last slot holds 40.</div>
     <p><b>Cost: O(1)</b> for this append.</p>
   </section>
   <section>
-    <small>RARE CASE · STORAGE IS FULL</small>
+    <small>RARE CASE · ZERO FREE SLOTS</small>
     <h2>Grow, copy, then append</h2>
-    <p>When all reserved slots are used, a dynamic array obtains a larger block, copies the existing items, and writes the new item.</p>
-    <div class="slots" aria-label="Four old values copied into a larger block">
+    <p>Before the append, all 4 slots are occupied. There is nowhere to write 50, so the array must allocate a larger block, copy these items, then append 50 there.</p>
+    <div class="slots" aria-label="Full block with four occupied slots and no free slots">
       <div class="slot">10</div><div class="slot">20</div><div class="slot">30</div><div class="slot">40</div>
-      <div class="slot new">50</div><div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div>
     </div>
-    <div class="legend">copy old items → ··· · write new item</div>
+    <div class="legend">Before: 4 used · 0 available → allocate a larger block → copy 4 · write 50</div>
     <p><b>Cost: O(n)</b> on a resize, because n existing items may need copying.</p>
   </section>
 </div>
