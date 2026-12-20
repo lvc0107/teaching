@@ -1,6 +1,7 @@
 """Collect the existing demos using their two display hooks."""
 import json
 from pathlib import Path
+from shutil import copyfile
 from unittest.mock import patch
 
 import structures
@@ -24,4 +25,10 @@ with patch.object(structures, "title", title), patch.object(structures, "p", rec
 
 if not lessons or any(not lesson["steps"] for lesson in lessons):
     raise ValueError("Missing lesson content")
-Path("public/lessons.json").write_text(json.dumps(lessons, ensure_ascii=False))
+
+root = Path(__file__).resolve().parent
+output = root / "public"
+output.mkdir(exist_ok=True)
+copyfile(root / "index.html", output / "index.html")
+(output / "lessons.json").write_text(json.dumps(lessons, ensure_ascii=False), encoding="utf-8")
+print(f"Built {len(lessons)} topics and {sum(len(topic['steps']) for topic in lessons)} examples.")
