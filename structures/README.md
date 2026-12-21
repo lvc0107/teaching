@@ -26,3 +26,22 @@ To check a build locally with Python 3.14, run `python3 build_lessons.py`
 from this directory. Check the topic and example counts in the build log.
 After deployment, verify that /lessons.json returns JSON and the page
 shows the first list lesson.
+
+## Regression tests
+
+Install the browser test dependency with `python3 -m pip install -r
+tests/requirements.txt`, then run `python3 -m playwright install chromium` and
+`python3 -m unittest discover -s tests -v` from this directory. The suite
+rebuilds the production assets, compiles all project Python files, runs every
+demo independently, checks generated examples, and exercises every topic and
+key navigation interaction in Chromium. It requires Python 3.14, Node.js, and
+Playwright. GitHub Actions installs these dependencies and runs the suite on
+every pull request to `main` and every push to `main`.
+
+## Require tests before merging
+
+After this workflow has run once, a repository administrator must protect the
+`main` branch in GitHub Settings → Branches (or add a ruleset targeting
+`main`). Require a pull request before merging and require the status check
+**Production regression tests**. Without this repository setting, GitHub does
+not block merges when the workflow fails.

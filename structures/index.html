@@ -212,11 +212,16 @@ for(const item of listExamples){
 function itemsForTopic(lesson){
   if(lesson===list) return listItems
   const guidesByKey=new Map((lesson.guides??[]).map(guide=>[guide.key,guide]))
-  return lesson.steps.map(([label],key)=>{
+  const items=lesson.steps.map(([label],key)=>{
     let title=label.trim().split(' on ')[0].replace(/\([^)]*\)/g,'')
     if(title.length>32) title=title.slice(0,29)+'…'
     return {key,title,guide:guidesByKey.get(key)}
   })
+  if(lesson.name==='dict'){
+    const variants=[0,1].map((key,index)=>({...items[key],variantLabel:index===0?'existing key':'missing key'}))
+    return [{title:'get',variants},...items.slice(2)]
+  }
+  return items
 }
 const topicVariables={
   list:'a','slices [start:stop:step]':'a',tuple:'t',dict:'d',set:'s',frozenset:'a',
@@ -477,8 +482,7 @@ function animateListExample(item){
 function showGeneratedWalkthrough(lesson,item){
   const [label,value]=lesson.steps[item.key]
   const [time,space]=inferComplexity(lesson,item)
-  const source=lesson.sources?.[item.key]||`# ${label}`
-  const lines=[source]
+  const lines=lesson.web_sources?.[item.key]??[lesson.sources?.[item.key]||`# ${label}`]
   if(step===2) showOutput(lesson,item.key)
   else if(step===0) drawCards(['OPERATION',label.trim()])
   else drawCards(lesson.cards?.[item.key]??[value],true)
