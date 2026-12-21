@@ -1,8 +1,14 @@
 # Python structures
 
-From the `structures` directory, run `docker compose up --build -d` and open
-http://127.0.0.1:8173. Repeat after editing the examples or page.
-Stop with `docker compose down`.
+From the `structures` directory, run `./build.sh`. It runs the Python/browser
+tests and visual screenshot comparisons first, then starts the site at
+http://127.0.0.1:8173 only if every test passes. Stop with `docker compose down`.
+
+To run tests without starting the site, use
+`docker compose --profile test run --build --rm tests` and
+`docker compose --profile test run --build --rm visual-tests`.
+The default test platform is Linux ARM64; set
+`DOCKER_DEFAULT_PLATFORM=linux/amd64` when using an Intel/AMD machine.
 
 The local teaching server serves static files. During the image build,
 build_lessons.py runs all demo_ functions in source order and records
