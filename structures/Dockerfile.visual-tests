@@ -1,0 +1,7 @@
+FROM mcr.microsoft.com/playwright/python:v1.66.1-noble
+
+WORKDIR /workspace/structures
+COPY tests/requirements.txt /tmp/test-requirements.txt
+RUN python -m pip install --no-cache-dir -r /tmp/test-requirements.txt
+
+CMD ["python", "-m", "unittest", "tests.test_visual_regression", "-v"]

@@ -4,3 +4,6 @@
 !index.html
 !guides.json
 !append-complexity.html
+!tests/
+tests/**
+!tests/requirements.txt
