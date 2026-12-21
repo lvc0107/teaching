@@ -221,6 +221,121 @@ class ProductionRegressionTests(unittest.TestCase):
         self.assertNotIn("p(", source)
         self.assertEqual(errors, [])
 
+    def test_list_pop_memory_changes_after_execution(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="list")
+        page.get_by_role("button", name="pop", exact=True).click()
+        for variant, selected, after, returned in (
+            ("last item", "30", ["10", "20"], "30"),
+            ("index 0", "10", ["20", "30"], "10"),
+            ("index 1", "20", ["10", "30"], "20"),
+        ):
+            with self.subTest(variant=variant):
+                page.get_by_role("button", name=variant).click()
+                page.get_by_role("button", name="Next step").click()
+                self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30"])
+                self.assertEqual(page.locator("#cells .fresh").all_text_contents(), [selected])
+                self.assertTrue(page.locator("#secondary-memory").is_hidden())
+                self.assertTrue(page.locator("#result").is_hidden())
+
+                page.get_by_role("button", name="Next step").click()
+                self.assertEqual(page.locator("#cells .cell").all_text_contents(), after)
+                self.assertEqual(page.locator("#secondary-cells").inner_text(), returned)
+                self.assertEqual(page.locator("#result").inner_text(), f"pop returned {returned}")
+
+        page.get_by_role("button", name="invalid index").click()
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30"])
+        self.assertEqual(page.locator("#cells .fresh").count(), 0)
+        self.assertTrue(page.locator("#secondary-memory").is_hidden())
+        self.assertTrue(page.locator("#result").is_hidden())
+        self.assertEqual(
+            page.locator("#source > *").all_text_contents(),
+            ["a = [10, 20, 30]", "try:", "    a.pop(4)", "except IndexError as error:", "    print(type(error).__name__)"],
+        )
+        self.assertIn("a.pop(4)", page.locator("#source mark").inner_text())
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30"])
+        self.assertEqual(page.locator("#result").inner_text(), "IndexError")
+        self.assertIn("print(type(error).__name__)", page.locator("#source mark").inner_text())
+        self.assertEqual(page.locator("#source mark").count(), 1)
+        self.assertEqual(errors, [])
+
+    def test_list_remove_highlights_first_match_before_removing_it(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="list")
+        page.get_by_role("button", name="remove", exact=True).click()
+        page.get_by_role("button", name="first match", exact=True).click()
+        page.get_by_role("button", name="Next step").click()
+
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30", "20"])
+        self.assertEqual(page.locator("#cells .fresh").all_text_contents(), ["20"])
+        self.assertEqual(page.locator("#cells .fresh").get_attribute("data-index"), "1")
+        self.assertTrue(page.locator("#result").is_hidden())
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "30", "20"])
+        self.assertEqual(page.locator("#cells .fresh").count(), 0)
+        self.assertEqual(errors, [])
+
+    def test_list_remove_value_error_only_appears_after_except_executes(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="list")
+        page.get_by_role("button", name="remove", exact=True).click()
+        page.get_by_role("button", name="missing value (ValueError)", exact=True).click()
+
+        original = ["10", "20", "30", "20"]
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), original)
+        self.assertTrue(page.locator("#result").is_hidden())
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), original)
+        self.assertTrue(page.locator("#cells .fresh").is_hidden())
+        self.assertTrue(page.locator("#result").is_hidden())
+        self.assertIn("a.remove(40)", page.locator("#source mark").inner_text())
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), original)
+        self.assertEqual(page.locator("#result").inner_text(), "ValueError")
+        self.assertIn("print(type(error).__name__)", page.locator("#source mark").inner_text())
+        self.assertEqual(errors, [])
+
+    def test_list_sort_reverse_variants_use_compact_stable_values(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="list")
+        page.get_by_role("button", name="sort reverse", exact=True).click()
+
+        for variant, expected in (
+            ("reverse=True", ["'bb'", "'cc'", "'a'"]),
+            ("reverse=False", ["'a'", "'bb'", "'cc'"]),
+        ):
+            with self.subTest(variant=variant):
+                page.get_by_role("button", name=variant, exact=True).click()
+                page.get_by_role("button", name="Next step").click()
+                page.get_by_role("button", name="Next step").click()
+                self.assertEqual(page.locator("#cells .cell").all_text_contents(), expected)
+                self.assertIn('"cc"', page.locator("#source").inner_text())
+
+        self.assertEqual(errors, [])
+
+    def test_slice_copy_keeps_original_and_copy_in_memory_through_result(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="slices [start:stop:step]")
+        page.get_by_role("button", name=re.compile(r"a\[:\] makes a copy")).click()
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30", "40", "50"])
+        self.assertEqual(page.locator("#secondary-memory-name").inner_text(), "b")
+        self.assertEqual(page.locator("#secondary-cells .cell").all_text_contents(), ["99", "20", "30", "40", "50"])
+
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#primary-memory-name").inner_text(), "a, result")
+        self.assertEqual(page.locator("#cells .cell").all_text_contents(), ["10", "20", "30", "40", "50"])
+        self.assertEqual(page.locator("#secondary-memory-name").inner_text(), "b")
+        self.assertEqual(page.locator("#secondary-cells .cell").all_text_contents(), ["99", "20", "30", "40", "50"])
+        self.assertEqual(errors, [])
+
     def test_next_section_loads_slice_and_highlights_selection(self):
         page, errors = self.open_browser_page()
         page.get_by_role("button", name="Next section →").click()

@@ -167,8 +167,8 @@ const listDetails = {
   12:{before:[10,20,30,20,40,20],after:[10,30,40],lines:['a = [10, 20, 30, 20, 40, 20]','a = [x for x in a if x != 20]','print(a)'],action:'Visit each value once and keep only values that are not 20.',summary:'All three matches are removed; the result is [10, 30, 40].'},
   13:{before:[10,20,30],after:[30,20,10],lines:['a = [10, 20, 30]','a.reverse()','print(a)'],action:'Reverse the order of the existing items in place.',summary:'The first and last values swap; 20 stays in the middle.'},
   14:{before:[30,10,20],after:[10,20,30],lines:['a = [30, 10, 20]','a.sort()','print(a)'],action:'Compare values and rearrange the list into ascending order.',summary:'The same list now contains [10, 20, 30].'},
-  15:{before:['bb','a','ccc'],after:['ccc','bb','a'],lines:['a = ["bb", "a", "ccc"]','a.sort(key=len, reverse=True)','print(a)','# For shortest first, use reverse=False.'],action:'Sort by string length, longest first.',summary:'The lengths are 3, 2, and 1.'},
-  16:{before:['bb','a','ccc'],after:['a','bb','ccc'],lines:['a = ["bb", "a", "ccc"]','a.sort(key=len, reverse=False)','print(a)','# For longest first, use reverse=True.'],action:'Sort by string length, shortest first.',summary:'The lengths are 1, 2, and 3.'},
+  15:{before:['bb','a','cc'],after:['bb','cc','a'],lines:['a = ["bb", "a", "cc"]','a.sort(key=len, reverse=True)','print(a)','# For shortest first, use reverse=False.'],action:'Sort by string length, longest first.',summary:'The lengths are 2, 1, and 2. Equal-length strings keep their original order.'},
+  16:{before:['bb','a','cc'],after:['a','bb','cc'],lines:['a = ["bb", "a", "cc"]','a.sort(key=len, reverse=False)','print(a)','# For longest first, use reverse=True.'],action:'Sort by string length, shortest first.',summary:'The lengths are 2, 1, and 2. Equal-length strings keep their original order.'},
   17:{before:[10,20,20,40],lines:['a = [10, 20, 20, 40]','result = a.count(20)','print(result)'],action:'Compare each item with 20 and count every match.',summary:'Two items match; the list is unchanged.'},
   18:{before:[10,20,20,40],lines:['a = [10, 20, 20, 40]','result = a.index(40)','print(result)'],action:'Scan from index 0 until the first matching value, 40.',summary:'40 is at index 3; positions start at zero.'},
   19:{before:[10,20,20,40],lines:['a = [10, 20, 20, 40]','b = a.copy()','b.append(90)'],action:'a.copy() creates a separate list with the same items. The append happens in the next step.',summary:'b now has 90; a remains unchanged.',memory:{before:{primaryName:'a',primaryCards:['10','20','20','40']},copied:{primaryName:'a',primaryCards:['10','20','20','40'],secondary:{name:'b',cards:['10','20','20','40']}},after:{primaryName:'a',primaryCards:['10','20','20','40'],secondary:{name:'b',cards:['10','20','20','40','90'],fresh:['90']}}}},
@@ -461,19 +461,36 @@ function animateListExample(item){
   const {key,details}=item
   const [time,space]=listComplexities[key]
   const [label,value]=list.steps[key]
-  if(details.memory){
+  const indexError=label.includes('IndexError')
+  const valueError=label.includes('ValueError')
+  const firstMatchRemoval=label.startsWith('remove(')&&Boolean(details.after)
+  if(indexError||valueError){
+    drawListState(details.before,null,{primaryName:'a'})
+    $('result').hidden=step!==2
+    $('result').textContent=step===2?value.replace(/^['"]|['"]$/g,''):''
+  }else if(firstMatchRemoval){
+    const index=details.before.findIndex((_,i)=>JSON.stringify(details.before.filter((_,j)=>j!==i))===JSON.stringify(details.after))
+    drawListState(step===2?details.after:details.before,null,{primaryName:'a'},step===1?[index]:[])
+    $('result').hidden=true
+    $('result').textContent=''
+  }else if(details.memory){
     const memory=step===0?details.memory.before:step===1?(details.memory.copied??details.memory.aliased):details.memory.after
     drawListState(memory.primaryCards,null,memory)
     $('result').hidden=true
     $('result').textContent=''
   }else if(step===2) showOutput(list,key)
   else drawListState(step===0?details.before:(details.after??details.before),step===1?details.after:null)
-  showCode(details.lines)
+  const errorLine=indexError||valueError
+    ? step===0?0:step===1
+      ? details.lines.findIndex(line=>/\.(?:pop|remove)\(/.test(line))
+      : details.lines.findIndex(line=>line.includes('print('))
+    : step
+  showCode(details.lines,errorLine)
   $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
   $('note').textContent=[
     `The list contains ${details.before.length} items. Indices start at 0.`,
     details.action,
-    `${details.summary} Python output: ${value}`
+    `${details.summary} Python output: ${value.replace(/^['"]|['"]$/g,'')}`
   ][step]
   $('cost').textContent=`Time ${time} · Extra space ${space}`
   showComplexity(time,space)
@@ -581,7 +598,7 @@ function showSliceWalkthrough(lesson,item){
   const activeStage=example.activeLines?.[step]??step
   activeMemory={
     primaryName:aliasesInput&&step===2?`${example.name}, result`:example.name,
-    secondary:step===1&&example.copy?example.copy:step===2&&!aliasesInput
+    secondary:example.copy&&step>0?example.copy:step===2&&!aliasesInput
       ?{name:'result',cards:outputCards.map(card=>String(card).replace(/^['"]|['"]$/g,'')),fresh:true}
       :null
   }
@@ -603,8 +620,10 @@ function showSliceWalkthrough(lesson,item){
   $('note').textContent=[
     `Input values for ${label.trim()}.`,
     `Apply ${label.trim()} to produce the result.`,
-    aliasesInput
-      ? `result refers to the same list as ${example.name}; there is one memory block. Its values are ${value}.`
+    example.copy
+      ? `result refers to ${example.name}; b is a separate shallow copy with its first value changed.`
+      : aliasesInput
+        ? `result refers to the same list as ${example.name}; there is one memory block. Its values are ${value}.`
       : `The result is ${value}. Its time is ${time} and its extra space is ${space}.`
   ][step]
   $('cost').textContent=`Time ${time} · Extra space ${space}`
@@ -617,12 +636,17 @@ function animateList(guide){
   const [call,initial]=label.split(' on ')
   const before=JSON.parse(initial)
   const pop=call.startsWith('pop')
+  const remove=call.startsWith('remove')
   const after=JSON.parse(pop ? list.steps[key+1][1] : value)
-  const index=pop ? Number(call.slice(4,-1)||before.length-1) : mode===2 ? 1 : before.length
-  const values=step===2 || (step===1 && pop) ? after : [...before]
-  if(step===1 && !pop) values.splice(index,0,...Array(after.length-before.length).fill(null))
-  activeMemory.primaryName=pop && step>0 ? 'a' : null
-  activeMemory.secondary=pop && step>0 ? {name:'x',cards:[String(value)]} : null
+  const index=pop
+    ? Number(call.slice(4,-1)||before.length-1)
+    : remove
+      ? before.findIndex((_,i)=>JSON.stringify(before.filter((_,j)=>j!==i))===JSON.stringify(after))
+      : mode===2 ? 1 : before.length
+  const values=step===2 ? after : [...before]
+  if(step===1 && after.length>before.length) values.splice(index,0,...Array(after.length-before.length).fill(null))
+  activeMemory.primaryName=(pop||remove) && step>0 ? 'a' : null
+  activeMemory.secondary=pop && step===2 ? {name:'x',cards:[String(value)]} : null
   const old=new Map([...$('cells').children].map(el=>[el.textContent,el.getBoundingClientRect().left]))
   $('cells').replaceChildren()
   values.forEach((number,i)=>{
@@ -631,6 +655,7 @@ function animateList(guide){
     cell.dataset.index=i
     cell.textContent=number ?? '+'
     if(number===null) cell.classList.add('ghost')
+    else if(step===1 && (pop||remove) && i===index) cell.classList.add('fresh')
     else if(step===2 && !pop && !before.includes(number)) cell.classList.add('fresh')
     $('cells').append(cell)
   })
@@ -646,8 +671,8 @@ function animateList(guide){
   showCode(lines)
   $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
   $('note').textContent=['The list contains '+before.length+' items. The indices below the values start at 0.',action,(pop?'pop returns '+value+' and stores it in x. ':'')+summary][step]
-  $('result').hidden=!pop || step===0
-  $('result').textContent=pop?`pop returned ${value}`:''
+  $('result').hidden=!pop || step!==2
+  $('result').textContent=pop&&step===2?`pop returned ${value}`:''
   const [,space]=listComplexities[key]
   $('cost').textContent='Time '+time+' · Extra space '+space
   showComplexity(time,space)
