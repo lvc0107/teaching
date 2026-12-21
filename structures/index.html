@@ -469,7 +469,7 @@ function animateListExample(item){
   }else if(step===2) showOutput(list,key)
   else drawListState(step===0?details.before:(details.after??details.before),step===1?details.after:null)
   showCode(details.lines)
-  $('phase').textContent=['INITIAL STATE','OPERATION','RESULT'][step]
+  $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
   $('note').textContent=[
     `The list contains ${details.before.length} items. Indices start at 0.`,
     details.action,
@@ -484,7 +484,7 @@ function showGeneratedWalkthrough(lesson,item){
   const [time,space]=inferComplexity(lesson,item)
   const lines=lesson.web_sources?.[item.key]??[lesson.sources?.[item.key]||`# ${label}`]
   if(step===2) showOutput(lesson,item.key)
-  else if(step===0) drawCards(['OPERATION',label.trim()])
+  else if(step===0) drawCards([label.trim()])
   else drawCards(lesson.cards?.[item.key]??[value],true)
   showCode(lines)
   $('phase').textContent=['EXAMPLE','EXECUTION','RESULT'][step]
@@ -644,7 +644,7 @@ function animateList(guide){
   }
   const lines=['a = '+JSON.stringify(before).replaceAll(',',', '),(pop?'x = ':'')+'a.'+call,'print(a)']
   showCode(lines)
-  $('phase').textContent=['INITIAL STATE','OPERATION','RESULT'][step]
+  $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
   $('note').textContent=['The list contains '+before.length+' items. The indices below the values start at 0.',action,(pop?'pop returns '+value+' and stores it in x. ':'')+summary][step]
   $('result').hidden=!pop || step===0
   $('result').textContent=pop?`pop returned ${value}`:''
@@ -682,8 +682,8 @@ function render(){
   if(lesson.name.startsWith('slices')) $('cells').classList.remove('tiles')
   $('result').hidden=true
   $('append-explanation').hidden=true
-  $('label').textContent=guided?'PYTHON':'OPERATION'
-  $('phase').textContent=(lesson.name.startsWith('slices')?['INITIAL STATE','EXECUTION','RESULT']:['INITIAL STATE','OPERATION','RESULT'])[step]
+  $('label').textContent=guided?'PYTHON':'OUTPUT'
+  $('phase').textContent=['INITIAL STATE','EXECUTION','RESULT'][step]
   $('complexity').hidden=true
   if(guided){
     if(lesson===list){
