@@ -44,7 +44,7 @@ key navigation interaction in Chromium. It requires Python 3.14, Node.js, and
 Playwright. GitHub Actions installs these dependencies and runs the suite on
 every pull request to `main` and every push to `main`.
 
-The workflow compares 104 screenshots against committed visual baselines in
+The workflow compares 107 screenshots against committed visual baselines in
 `tests/visual_baselines/`: initial, execution, and result screens for each of
 the 29 topics, plus the key slice, dictionary, list-copy, mobile, and append
 complexity screens, and list pop success/error states. It runs in a pinned

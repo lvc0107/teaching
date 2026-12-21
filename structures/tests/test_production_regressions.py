@@ -336,6 +336,59 @@ class ProductionRegressionTests(unittest.TestCase):
         self.assertEqual(page.locator("#secondary-cells .cell").all_text_contents(), ["99", "20", "30", "40", "50"])
         self.assertEqual(errors, [])
 
+    def test_matrix_first_column_is_centered_in_memory_cell(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="slices [start:stop:step]")
+        page.get_by_role("button", name="matrix first column", exact=True).click()
+        page.get_by_role("button", name="Next step").click()
+
+        matrix_row = page.locator("#cells .matrix-row").first
+        self.assertEqual(matrix_row.evaluate("(element) => getComputedStyle(element).display"), "grid")
+        self.assertEqual(matrix_row.evaluate("(element) => getComputedStyle(element).justifyItems"), "center")
+        self.assertEqual(
+            matrix_row.evaluate("(element) => getComputedStyle(element).gridTemplateColumns.split(' ').length"),
+            3,
+        )
+        self.assertEqual(errors, [])
+
+    def test_deque_slice_error_example_preserves_python_indentation(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="slices [start:stop:step]")
+        page.get_by_role("button", name="deque[1:3] raises", exact=True).click()
+        page.get_by_role("button", name="Next step").click()
+
+        self.assertEqual(
+            page.locator("#source > *").all_text_contents(),
+            [
+                "from collections import deque",
+                "d = deque([10, 20, 30, 40, 50])",
+                "try:",
+                "    result = d[1:3]",
+                "except TypeError as error:",
+                "    result = type(error).__name__",
+                "print(result)",
+            ],
+        )
+        self.assertIn("result = d[1:3]", page.locator("#source mark").inner_text())
+        self.assertEqual(errors, [])
+
+    def test_tuple_unpacking_shows_separate_x_and_y_memory_blocks(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="tuple")
+        page.get_by_role("button", name=re.compile(r"x, y = \[10, 20\]")).click()
+
+        page.get_by_role("button", name="Next step").click()
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#primary-memory-name").inner_text(), "x")
+        self.assertEqual(page.locator("#cells .tile").all_text_contents(), ["10"])
+        self.assertEqual(page.locator("#secondary-memory-name").inner_text(), "y")
+        self.assertEqual(page.locator("#secondary-cells .tile").all_text_contents(), ["20"])
+        self.assertEqual(page.locator("#secondary-cells .tile.active").count(), 1)
+        self.assertNotIn("unpack", page.locator("#stage").inner_text().lower())
+        self.assertNotIn("unpack", page.locator("#heading").inner_text().lower())
+        self.assertNotIn("unpack", page.locator("nav").inner_text().lower())
+        self.assertEqual(errors, [])
+
     def test_next_section_loads_slice_and_highlights_selection(self):
         page, errors = self.open_browser_page()
         page.get_by_role("button", name="Next section →").click()

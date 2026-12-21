@@ -108,6 +108,20 @@ class VisualRegressionTests(unittest.TestCase):
                 page.get_by_role("button", name="Next step").click()
                 self.capture(page, "slice-copy-result")
 
+                page.get_by_role("button", name="matrix first column", exact=True).click()
+                page.get_by_role("button", name="Next step").click()
+                self.capture(page, "matrix-first-column-execution")
+
+                page.get_by_role("button", name="deque[1:3] raises", exact=True).click()
+                page.get_by_role("button", name="Next step").click()
+                self.capture(page, "deque-slice-error-execution")
+
+                page.locator("#topics").select_option(label="tuple")
+                page.get_by_role("button", name=re.compile(r"x, y = \[10, 20\]")).click()
+                page.get_by_role("button", name="Next step").click()
+                page.get_by_role("button", name="Next step").click()
+                self.capture(page, "tuple-unpack-result")
+
                 page.locator("#topics").select_option(label="dict")
                 page.get_by_role("button", name="get", exact=True).click()
                 page.get_by_role("button", name="missing key").click()

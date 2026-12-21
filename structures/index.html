@@ -28,7 +28,7 @@ article{overflow:hidden;background:#191a22}
 #cells{display:flex;gap:clamp(6px,1.5vw,18px);justify-content:center}
 .cell{width:clamp(49px,15vw,92px);aspect-ratio:1;border:1px solid #9881f2;background:#31294b;color:#e3d9ff;box-shadow:0 5px #574984;border-radius:14px;display:grid;place-items:center;font:clamp(22px,4vw,36px) monospace;position:relative}
 .cell:after{content:attr(data-index);position:absolute;top:120%;font:14px monospace;color:#abaabd}
-.matrix-row{display:flex;gap:5px;font-size:clamp(14px,2.1vw,22px)}
+.matrix-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;font-size:clamp(14px,2.1vw,22px)}
 .matrix-value.selected{color:#94ffdf}
 .fresh{background:#19463f;border-color:#61e5bf;color:#94ffdf;box-shadow:0 5px #287664}
 .ghost{background:#191923;border:2px dashed #78738a;box-shadow:none;color:#aaa5bb}
@@ -261,7 +261,9 @@ function renderSecondaryMemory(){
   container.replaceChildren()
   secondary.cards.forEach((value,index)=>{
     const cell=document.createElement('div')
-    cell.className=($('cells').classList.contains('tiles')?'tile':'cell')+((secondary.name==='x'||secondary.fresh===true||secondary.fresh?.includes(value))?' fresh':'')
+    const tiles=$('cells').classList.contains('tiles')
+    const fresh=secondary.name==='x'||secondary.fresh===true||secondary.fresh?.includes(value)
+    cell.className=tiles?'tile'+(fresh?' active':''):'cell'+(fresh?' fresh':'')
     if(cell.classList.contains('cell')) cell.dataset.index=index
     cell.textContent=value
     container.append(cell)
@@ -500,7 +502,16 @@ function showGeneratedWalkthrough(lesson,item){
   const [label,value]=lesson.steps[item.key]
   const [time,space]=inferComplexity(lesson,item)
   const lines=lesson.web_sources?.[item.key]??[lesson.sources?.[item.key]||`# ${label}`]
-  if(step===2) showOutput(lesson,item.key)
+  const tupleUnpack=lesson.name==='tuple'&&lines.some(line=>/^\s*x,\s*y\s*=\s*\[10,\s*20\]/.test(line))
+  if(tupleUnpack){
+    activeMemory={
+      primaryName:step===0?null:'x',
+      secondary:step===0?null:{name:'y',cards:['20'],fresh:true}
+    }
+    drawCards(step===0?['10','20']:['10'],step>0)
+    $('result').hidden=true
+    $('result').textContent=''
+  }else if(step===2) showOutput(lesson,item.key)
   else if(step===0) drawCards([label.trim()])
   else drawCards(lesson.cards?.[item.key]??[value],true)
   showCode(lines)
@@ -508,7 +519,9 @@ function showGeneratedWalkthrough(lesson,item){
   $('note').textContent=[
     `Inspect the Python demo line for “${label.trim()}”.`,
     `Python evaluates this operation. The highlighted source line is the original example; its result follows in the next step.`,
-    `The operation produces ${value}. Its time is ${time} and its extra space is ${space}.`
+    tupleUnpack
+      ? 'The values are assigned to x and y as separate variables.'
+      : `The operation produces ${value}. Its time is ${time} and its extra space is ${space}.`
   ][step]
   $('cost').textContent=`Time ${time} · Extra space ${space}`
   showComplexity(time,space)
@@ -555,7 +568,7 @@ const sliceWalkthroughs={
   37:{lines:['n = [10, 20, 30, 40, 50, 60]','result = [n[i:i+2] for i in range(0, len(n), 2)]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
   38:{lines:['n = [10, 20, 30, 40, 50, 60]','result = [n[i:i+3] for i in range(len(n)-2)]','print(result)'],name:'n',input:['10','20','30','40','50','60']},
   39:{lines:['from collections import deque','from itertools import islice','d = deque([10, 20, 30, 40, 50])','result = list(islice(d, 1, 4))','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[2,3,4],selected:[1,2,3]},
-  40:{lines:['from collections import deque','d = deque([10, 20, 30, 40, 50])','try: result = d[1:3]','except TypeError: result = "TypeError"','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[1,2,4],selected:[1,2]}
+  40:{lines:['from collections import deque','d = deque([10, 20, 30, 40, 50])','try:','    result = d[1:3]','except TypeError as error:','    result = type(error).__name__','print(result)'],name:'d',input:['10','20','30','40','50'],activeLines:[1,3,6],selected:[1,2]}
 }
 
 function selectedSliceIndices(lines,length){
