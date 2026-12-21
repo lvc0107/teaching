@@ -224,9 +224,9 @@ def demo_dict():
     d = {"a": 10, "b": 20}
     p("get('a')", d.get("a"))  # -> 10
     p("get('z', 0)", d.get("z", 0))  # -> 0
-    p("keys()", list(d.keys()))  # -> ['a', 'b']
-    p("values()", list(d.values()))  # -> [10, 20]
-    p("items()", list(d.items()))  # -> [('a', 10), ('b', 20)]
+    p("keys()", d.keys())  # -> dict_keys(['a', 'b'])
+    p("values()", d.values())  # -> dict_values([10, 20])
+    p("items()", d.items())  # -> dict_items([('a', 10), ('b', 20)])
     d2 = dict(d); d2.update({"b": 20, "c": 30}); p("update({'b':20,'c':30})", d2)  # -> {'a': 10, 'b': 20, 'c': 30}
     d2 = dict(d); p("setdefault('c', 30)", d2.setdefault("c", 30)); p("  dict afterward", d2)  # -> 30 ; {'a': 10, 'b': 20, 'c': 30}
     d2 = dict(d); p("pop('a')", d2.pop("a")); p("pop('z', None)", d2.pop("z", None))  # -> 10 ; None
@@ -1076,7 +1076,7 @@ def demo_float():
     p("1e3, 1.5e-3", [1e3, 1.5e-3])  # -> [1000.0, 0.0015]
     p("f'{3.14159:.2f}', f'{1234567.891:,.1f}', f'{0.256:.1%}'", [f'{3.14159:.2f}', f'{1234567.891:,.1f}', f'{0.256:.1%}'])  # -> ['3.14', '1,234,567.9', '25.6%']
     p("1e16 + 1 == 1e16", 1e16 + 1 == 1e16)  # -> True
-    p("0.1 + 0.2 - 0.3  (error)", 0.1 + 0.2 - 0.3)  # -> 5.551115123125783e-17
+    p("0.1 + 0.2 - 0.3  (error)", 0.1 + 0.2 - 0.3)  # -> 5.551115123125783e-1
 
 
 def demo_decimal():

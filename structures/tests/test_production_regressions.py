@@ -1,0 +1,265 @@
+import ast
+import json
+import re
+import socket
+import subprocess
+import sys
+import time
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+import structures
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ProductionRegressionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run(
+            [sys.executable, "build_lessons.py"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        cls.lessons = json.loads((ROOT / "public" / "lessons.json").read_text())
+        cls.server_socket = socket.socket()
+        cls.server_socket.bind(("127.0.0.1", 0))
+        cls.port = cls.server_socket.getsockname()[1]
+        cls.server_socket.close()
+        cls.server = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "http.server",
+                str(cls.port),
+                "--bind",
+                "127.0.0.1",
+                "--directory",
+                str(ROOT / "public"),
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        with sync_playwright() as playwright:
+            for _ in range(50):
+                try:
+                    request = playwright.request.new_context()
+                    request.get(f"http://127.0.0.1:{cls.port}/lessons.json", timeout=1000)
+                    request.dispose()
+                    break
+                except Exception:
+                    time.sleep(0.1)
+            else:
+                cls.server.terminate()
+                raise RuntimeError("The generated site did not start")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.terminate()
+        cls.server.wait(timeout=10)
+
+    def test_build_generates_all_lessons_and_matching_examples(self):
+        self.assertEqual(len(self.lessons), 29)
+        self.assertEqual(sum(len(lesson["steps"]) for lesson in self.lessons), 547)
+
+        for lesson in self.lessons:
+            with self.subTest(lesson=lesson["name"]):
+                example_count = len(lesson["steps"])
+                for field in ("cards", "sources", "web_sources", "memory"):
+                    self.assertEqual(len(lesson[field]), example_count, field)
+
+    def test_web_examples_are_valid_python_without_cli_helpers(self):
+        for lesson in self.lessons:
+            for index, lines in enumerate(lesson["web_sources"]):
+                with self.subTest(lesson=lesson["name"], example=index):
+                    self.assertTrue(lines)
+                    module = ast.parse("\n".join(lines))
+                    cli_calls = [
+                        node for node in ast.walk(module)
+                        if isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id == "p"
+                    ]
+                    self.assertEqual(cli_calls, [])
+
+    def test_all_project_python_files_compile(self):
+        python_files = [
+            path for path in ROOT.rglob("*.py")
+            if ".build-tools" not in path.parts and "__pycache__" not in path.parts
+        ]
+        self.assertTrue(python_files)
+        for path in python_files:
+            with self.subTest(path=path.relative_to(ROOT)):
+                compile(path.read_text(), str(path), "exec")
+
+    def test_each_demo_runs_independently(self):
+        demos = [
+            (name, demo) for name, demo in vars(structures).items()
+            if name.startswith("demo_") and callable(demo)
+        ]
+        self.assertTrue(demos)
+        for name, demo in demos:
+            with self.subTest(demo=name):
+                output = StringIO()
+                with redirect_stdout(output):
+                    demo()
+                self.assertTrue(output.getvalue().strip())
+
+    def test_dictionary_views_stay_as_direct_python_calls(self):
+        dictionary = next(lesson for lesson in self.lessons if lesson["name"] == "dict")
+        for index, method in ((2, "keys"), (3, "values"), (4, "items")):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    dictionary["web_sources"][index],
+                    [f"result = d.{method}()", "print(result)"],
+                )
+
+    def test_multiple_cli_outputs_map_to_their_own_web_example(self):
+        dictionary = next(lesson for lesson in self.lessons if lesson["name"] == "dict")
+        self.assertEqual(
+            dictionary["web_sources"][8],
+            ["d2 = dict(d)", "result = d2.pop('a')", "print(result)"],
+        )
+        self.assertEqual(
+            dictionary["web_sources"][9],
+            ["d2 = dict(d)", "result = d2.pop('a')", "result = d2.pop('z', None)", "print(result)"],
+        )
+
+    def test_generated_assets_match_production_sources(self):
+        for source_name in ("index.html", "append-complexity.html"):
+            with self.subTest(asset=source_name):
+                self.assertEqual(
+                    (ROOT / source_name).read_bytes(),
+                    (ROOT / "public" / source_name).read_bytes(),
+                )
+
+        page = (ROOT / "index.html").read_text()
+        self.assertIn("lesson.web_sources?.[item.key]", page)
+
+    def test_inline_browser_module_parses(self):
+        page = (ROOT / "index.html").read_text()
+        scripts = re.findall(r'<script type="module">\s*(.*?)\s*</script>', page, re.S)
+        self.assertEqual(len(scripts), 1)
+        subprocess.run(
+            ["node", "--input-type=module", "--check"],
+            input=scripts[0],
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+
+    def test_cli_examples_still_run(self):
+        result = subprocess.run(
+            [sys.executable, "structures.py"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertIn("=== set ===", result.stdout)
+
+    def test_dictionary_cli_examples_keep_native_view_output(self):
+        result = subprocess.run(
+            [sys.executable, "-c", "import structures; structures.demo_dict()"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertIn("dict_keys(['a', 'b'])", result.stdout)
+
+    def test_browser_renders_and_steps_through_every_topic(self):
+        page, errors = self.open_browser_page()
+        page.wait_for_function("document.querySelectorAll('#topics option').length > 0")
+        topic_count = page.locator("#topics option").count()
+        self.assertEqual(topic_count, len(self.lessons))
+
+        for index, lesson in enumerate(self.lessons):
+            with self.subTest(topic=lesson["name"]):
+                page.locator("#topics").select_option(str(index))
+                examples = page.locator("nav button")
+                self.assertTrue(examples.count())
+                represented = 0
+                for example_index in range(examples.count()):
+                    examples.nth(example_index).click()
+                    variants = page.locator("#variants button")
+                    variant_count = variants.count() if page.locator("#variants").is_visible() else 0
+                    represented += variant_count or 1
+                    for variant_index in range(max(variant_count, 1)):
+                        if variant_count:
+                            variants.nth(variant_index).click()
+                        source = page.locator("#source").inner_text()
+                        self.assertTrue(source, f"{lesson['name']} example {example_index}")
+                        self.assertIsNone(re.search(r"\bp\s*\(", source))
+                        page.get_by_role("button", name="Next step").click()
+                        page.get_by_role("button", name="Next step").click()
+                        self.assertEqual(page.locator("#count").inner_text(), "3 / 3")
+                        self.assertTrue(page.get_by_role("button", name="Next step").is_disabled())
+                intentionally_hidden = sum(
+                    label.strip() == "list afterward" for label, _ in lesson["steps"]
+                )
+                self.assertEqual(represented, len(lesson["steps"]) - intentionally_hidden)
+
+        self.assertEqual(errors, [])
+
+    def test_dictionary_variants_display_normal_python(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(label="dict")
+        page.get_by_role("button", name="get", exact=True).click()
+        page.get_by_role("button", name="missing key").click()
+        source = page.locator("#source").inner_text()
+        self.assertIn("d.get('z', 0)", source)
+        self.assertNotIn("p(", source)
+        self.assertEqual(errors, [])
+
+    def test_next_section_loads_slice_and_highlights_selection(self):
+        page, errors = self.open_browser_page()
+        page.get_by_role("button", name="Next section →").click()
+        self.assertEqual(page.locator("#topics").input_value(), "1")
+        page.get_by_role("button", name="a[2:]", exact=True).click()
+        self.assertIn("result = a[2:]", page.locator("#source").inner_text())
+        page.get_by_role("button", name="Next step").click()
+        self.assertGreater(page.locator("#cells .fresh").count(), 0)
+        self.assertEqual(errors, [])
+
+    def test_next_section_is_disabled_on_last_topic(self):
+        page, errors = self.open_browser_page()
+        page.locator("#topics").select_option(str(len(self.lessons) - 1))
+        self.assertTrue(page.get_by_role("button", name="Next section →").is_disabled())
+        self.assertEqual(errors, [])
+
+    def test_mobile_layout_keeps_navigation_available(self):
+        page, errors = self.open_browser_page(viewport={"width": 390, "height": 844})
+        for selector in ("#topics", "#controls", "#next-section"):
+            self.assertTrue(page.locator(selector).is_visible(), selector)
+        page.get_by_role("button", name="Next step").click()
+        self.assertEqual(page.locator("#count").inner_text(), "2 / 3")
+        self.assertEqual(errors, [])
+
+    def open_browser_page(self, viewport=None):
+        playwright = sync_playwright().start()
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport=viewport)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on(
+            "console",
+            lambda message: errors.append(message.text) if message.type == "error" else None,
+        )
+        page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+        self.addCleanup(playwright.stop)
+        self.addCleanup(browser.close)
+        return page, errors
+
+
+if __name__ == "__main__":
+    unittest.main()

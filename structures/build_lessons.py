@@ -1,4 +1,5 @@
 """Collect the existing demos using their two display hooks."""
+import ast
 import json
 import inspect
 import linecache
@@ -9,10 +10,42 @@ from unittest.mock import patch
 import structures
 
 lessons = []
+source_call_counts = {}
+
+
+def python_web_source(source, call_index):
+    try:
+        module = ast.parse(source)
+    except SyntaxError:
+        return [source]
+    calls = [
+        statement.value for statement in module.body
+        if isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
+        and isinstance(statement.value.func, ast.Name) and statement.value.func.id == "p"
+    ]
+    if not calls:
+        return [source]
+    selected = call_index % len(calls)
+    output = []
+    current_call = 0
+    for statement in module.body:
+        if isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call) \
+                and isinstance(statement.value.func, ast.Name) and statement.value.func.id == "p":
+            call = statement.value
+            if len(call.args) < 2:
+                continue
+            output.append(f"result = {ast.unparse(call.args[1])}")
+            if current_call == selected:
+                output.append("print(result)")
+                break
+            current_call += 1
+        else:
+            output.append(ast.unparse(statement))
+    return output or [source]
 
 
 def title(name):
-    lessons.append({"name": name, "steps": [], "cards": [], "sources": [], "memory": []})
+    lessons.append({"name": name, "steps": [], "cards": [], "sources": [], "web_sources": [], "memory": []})
 
 
 def memory_cards(value):
@@ -44,7 +77,12 @@ def record(label, value):
     lessons[-1]["cards"].append(cards or [repr(value)])
     lessons[-1]["steps"].append([label, repr(value)])
     frame = inspect.currentframe().f_back
-    lessons[-1]["sources"].append(linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip())
+    source = linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip()
+    source_key = (frame.f_code.co_filename, frame.f_lineno)
+    call_index = source_call_counts.get(source_key, 0)
+    source_call_counts[source_key] = call_index + 1
+    lessons[-1]["sources"].append(source)
+    lessons[-1]["web_sources"].append(python_web_source(source, call_index))
     memories = []
     for name, item in frame.f_locals.items():
         cards = memory_cards(item)
