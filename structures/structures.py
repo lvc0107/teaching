@@ -96,8 +96,8 @@ def demo_list():
 
     a = [10, 20, 30]; a.reverse(); p("reverse() on [10,20,30]", a)  # -> [30, 20, 10]
     a = [30, 10, 20]; a.sort(); p("sort() on [30,10,20]", a)  # -> [10, 20, 30]
-    a = ["bb", "a", "ccc"]; a.sort(key=len, reverse=True); p("sort(key=len, reverse=True)", a)  # -> ['ccc', 'bb', 'a']
-    a = ["bb", "a", "ccc"]; a.sort(key=len, reverse=False); p("sort(key=len, reverse=False)", a)  # -> ['a', 'bb', 'ccc']
+    a = ["bb", "a", "cc"]; a.sort(key=len, reverse=True); p("sort(key=len, reverse=True)", a)  # -> ['bb', 'cc', 'a']
+    a = ["bb", "a", "cc"]; a.sort(key=len, reverse=False); p("sort(key=len, reverse=False)", a)  # -> ['a', 'bb', 'cc']
     a = [10, 20, 20, 40]; p("count(20) on [10,20,20,40]", a.count(20))  # -> 2
     p("index(40) on [10,20,20,40]", a.index(40))  # -> 3
     b = a.copy(); b.append(90); p("copy() then append to b", (a, b))  # -> ([10, 20, 20, 40], [10, 20, 20, 40, 90])
