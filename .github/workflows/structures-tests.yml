@@ -31,3 +31,25 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run production regression tests
         run: python -m unittest discover -s tests -v
+
+  visual-regression:
+    name: Visual regression tests
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run visual regression tests in pinned Linux browser
+        run: |
+          docker run --rm \
+            --platform linux/arm64 \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace/structures \
+            -e RUN_VISUAL_TESTS=1 \
+            mcr.microsoft.com/playwright/python:v1.66.1-noble \
+            bash -lc "python -m pip install -r tests/requirements.txt && python -m unittest tests.test_visual_regression -v"
+      - name: Upload changed screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-failures
+          path: structures/tests/visual_failures/
+          if-no-files-found: ignore

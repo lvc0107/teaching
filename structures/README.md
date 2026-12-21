@@ -38,10 +38,40 @@ key navigation interaction in Chromium. It requires Python 3.14, Node.js, and
 Playwright. GitHub Actions installs these dependencies and runs the suite on
 every pull request to `main` and every push to `main`.
 
+The workflow compares 92 screenshots against committed visual baselines in
+`tests/visual_baselines/`: initial, execution, and result screens for each of
+the 29 topics, plus the key slice, dictionary, list-copy, mobile, and append
+complexity screens. It runs in a pinned Linux Playwright image so local macOS
+font rendering does not produce noisy baseline diffs. To review a change
+locally, run:
+
+```sh
+docker run --rm --platform linux/arm64 \
+  -v "$(git rev-parse --show-toplevel):/workspace" \
+  -w /workspace/structures \
+  -e RUN_VISUAL_TESTS=1 \
+  mcr.microsoft.com/playwright/python:v1.66.1-noble \
+  bash -lc "python -m pip install -r tests/requirements.txt && python -m unittest tests.test_visual_regression -v"
+```
+
+For intentional visual changes, regenerate baselines in that same image:
+
+```sh
+docker run --rm --platform linux/arm64 -e RUN_VISUAL_TESTS=1 \
+  -e UPDATE_VISUAL_BASELINES=1 \
+  -v "$(git rev-parse --show-toplevel):/workspace" \
+  -w /workspace/structures \
+  mcr.microsoft.com/playwright/python:v1.66.1-noble \
+  bash -lc "python -m pip install -r tests/requirements.txt && python -m unittest tests.test_visual_regression -v"
+```
+
+Review the changed PNGs in `tests/visual_baselines/` before committing them.
+CI uploads actual screenshots as an artifact when the visual comparison fails.
+
 ## Require tests before merging
 
 After this workflow has run once, a repository administrator must protect the
 `main` branch in GitHub Settings → Branches (or add a ruleset targeting
-`main`). Require a pull request before merging and require the status check
-**Production regression tests**. Without this repository setting, GitHub does
-not block merges when the workflow fails.
+`main`). Require a pull request before merging and require both status checks:
+**Production regression tests** and **Visual regression tests**. Without this
+repository setting, GitHub does not block merges when a workflow fails.
