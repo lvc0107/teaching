@@ -1,0 +1,5 @@
+numpy>=1.26
+threadpoolctl>=3.5
+httpx>=0.27
+redis>=5.0
+boto3>=1.34
